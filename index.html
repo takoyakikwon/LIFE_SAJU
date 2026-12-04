@@ -1169,6 +1169,19 @@ window.SajuAnalytics = (function(){
     width:100%; margin-top:10px; padding:12px 0; background:none; border:none;
     color:var(--ink-faint); font-size:12.5px; cursor:pointer;
   }
+  /* 결제 수단 선택(2026-12-04): 카카오페이·네이버페이·토스페이는 바로 열고, 카드결제는 기존 이니시스 창 */
+  .pay-methods{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+  .pay-methods.busy{ opacity:.55; pointer-events:none; }
+  .pay-m{ height:52px; border:0; border-radius:14px; font-family:"Noto Sans KR",sans-serif; font-weight:700; font-size:15px; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; }
+  .pay-m b{ font-weight:800; }
+  .pay-m:active{ transform:scale(.98); }
+  .pay-kakao{ background:#FEE500; color:#191919; }
+  .pay-naver{ background:#03C75A; color:#fff; }
+  .pay-toss{ background:#0064FF; color:#fff; }
+  .pay-card{ background:rgba(255,255,255,.08); color:#f3ead8; border:1px solid rgba(255,255,255,.18); }
+  .pay-dot{ display:inline-block; width:18px; height:16px; border-radius:50%; background:#191919; }
+  .pay-n{ display:inline-flex; width:18px; height:18px; border-radius:50%; background:#fff; color:#03C75A; font:900 11px sans-serif; align-items:center; justify-content:center; }
+  .pay-t{ font-weight:800; color:#0064FF; background:#fff; border-radius:6px; padding:1px 6px; font-size:13px; }
   /* 계정 / 로그인 모달 */
   .kakao-login-btn{
     width:100%; padding:14px 0; border:none; border-radius:12px; background:#FEE500; color:#191919;
@@ -2570,7 +2583,13 @@ window.SajuAnalytics = (function(){
     <div class="modal-title">결제 확인</div>
     <p class="modal-desc" id="payModalDesc">아래 버튼을 누르면 결제창이 열려요.</p>
     <div class="modal-price" id="modalPrice">3,900원</div>
-    <button class="submit-btn" id="mockPayBtn">결제하기</button>
+    <div class="pay-methods" id="payMethods">
+      <button type="button" class="pay-m pay-kakao" data-pm="KAKAOPAY" aria-label="카카오페이로 결제"><span class="pay-dot"></span><b>pay</b> 결제</button>
+      <button type="button" class="pay-m pay-naver" data-pm="NAVERPAY" aria-label="네이버페이로 결제"><span class="pay-n">N</span><b>pay</b> 결제</button>
+      <button type="button" class="pay-m pay-toss" data-pm="TOSSPAY" aria-label="토스페이로 결제"><span class="pay-t">toss</span><b>pay</b> 결제</button>
+      <button type="button" class="pay-m pay-card" data-pm="CARD">카드결제</button>
+    </div>
+    <button class="submit-btn" id="mockPayBtn" style="display:none">결제하기</button>
     <button class="modal-cancel" id="payModalCancel">닫기</button>
   </div>
 </div>
@@ -8664,7 +8683,24 @@ $('#topicChips')?.addEventListener('click', (e)=>{
 // 결제창의 성공/실패는 여기서 참고만 하고, 최종 신뢰는 서버(api/interpret.js)가
 // paymentId를 포트원에 재조회해서 판단한다 — 클라이언트 응답만으로 아래를 판단해
 // AI 해석을 생성하면 브라우저 콘솔 조작으로 결제 없이 통과시킬 수 있기 때문이다.
+// 결제 수단 선택(2026-12-04): 카카오페이·네이버페이·토스페이는 이니시스 창을 거치지 않고 해당 간편결제로 바로 연다.
+// 카드결제는 기존과 같다(이니시스 창에서 카드사·삼성페이·PAYCO 등 선택). 실제 결제 흐름은 아래 mockPayBtn 핸들러 하나를 그대로 쓰고,
+// 선택한 수단만 _payPick 으로 넘긴다(핸들러 맨 앞에서 읽고 비운다). 서버 검증은 결제 수단과 무관하게 PAID·금액만 본다.
+let _payPick = null;
+function takePayPick(){ const p = _payPick || { method: 'CARD', provider: null }; _payPick = null; return p; }
+(function(){
+  const box = document.getElementById('payMethods'); const real = document.getElementById('mockPayBtn');
+  if(!box || !real) return;
+  box.addEventListener('click', (e)=>{
+    const b = e.target.closest('button[data-pm]'); if(!b || real.disabled) return;
+    const pm = b.getAttribute('data-pm');
+    _payPick = pm === 'CARD' ? { method: 'CARD', provider: null } : { method: 'EASY_PAY', provider: pm };
+    real.click();
+  });
+  new MutationObserver(()=>{ box.classList.toggle('busy', real.disabled); }).observe(real, { attributes: true, attributeFilter: ['disabled'] });
+})();
 $('#mockPayBtn').addEventListener('click', async ()=>{
+  const payPick = takePayPick(); // 선택한 결제 수단(선택 없이 눌렸으면 카드)
   // 중복 클릭/중복 탭 방지: 이미 AI 호출이 진행 중이면 두 번째 클릭은 무시한다
   // (버튼을 빠르게 두 번 누르면 결제창이 중복으로 뜨거나 OpenAI 호출/purchases 기록이
   // 중복될 수 있어서 막아둠).
@@ -8717,7 +8753,8 @@ $('#mockPayBtn').addEventListener('click', async ()=>{
       orderName: `사주결 - ${(meta.desc || '심층풀이 리포트').split('.')[0]}`,
       totalAmount: amount,
       currency: 'KRW',
-      payMethod: 'CARD',
+      payMethod: payPick.method,
+      ...(payPick.provider ? { easyPay: { easyPayProvider: payPick.provider } } : {}),
       // 2026-08-30(모바일 결제 오류 대응, 2차 수정): windowType.mobile을 POPUP으로 지정했더니
       // 실기기에서 "결제창 호출에 실패하였습니다. 조건에 맞는 드라이버(pg/inicis-v2/payment/popup)가
       // 없습니다"로 즉시 실패함 — 포트원 공식 문서(토스페이먼츠 연동 가이드 등)에 여러 PG사가
