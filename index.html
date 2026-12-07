@@ -6336,11 +6336,15 @@ CITY_TABLE.forEach(c=>{
 });
 citySelect.value = "126.98"; // 기본값: 서울
 // ---- 태어난 곳 검색 바텀시트 (경도 숫자를 몰라도 지역 이름만 검색해서 고르면 되도록) ----
+// 2026-12-07: 태어난 곳 시트 이탈/번거로움 측정용 플래그 (시트를 열 때마다 초기화)
+let citySheetPicked = false;
+let citySearchEmptyLogged = false;
 function renderCityList(query){
   const listEl = $('#cityList');
   const q = (query||'').trim();
   const items = q ? CITY_TABLE.filter(c=>c.name.includes(q)) : CITY_TABLE;
   if(!items.length){
+    if(q && !citySearchEmptyLogged){ citySearchEmptyLogged = true; try{ logFunnelEvent('city_search_empty'); }catch(e){} }
     listEl.innerHTML = `<div class="city-empty">검색 결과가 없어요. 비슷한 이름으로 다시 검색하거나, 가장 가까운 지역 또는 "목록에 없어요"를 골라주세요.</div>`;
     return;
   }
@@ -6350,6 +6354,7 @@ function renderCityList(query){
   }).join('');
 }
 function openCitySheet(){
+  citySheetPicked = false; citySearchEmptyLogged = false;
   $('#citySearchInput').value = '';
   renderCityList('');
   $('#citySheetBg').classList.add('open');
@@ -6383,6 +6388,7 @@ function showEntryToast(msg){
   entryToastTimer = setTimeout(()=> toast.classList.remove('show'), 1000);
 }
 function selectCity(lon, name){
+  if($('#citySheetBg').classList.contains('open')){ citySheetPicked = true; try{ logFunnelEvent('city_pick'); }catch(e){} }
   citySelect.value = lon;
   $('#cityBtnVal').textContent = name;
   closeCitySheet();
@@ -6777,6 +6783,7 @@ function advanceToCityAfterTime(){
   $('#citySheetBg').classList.add('open');
   history.replaceState({ view: 'citySheetOpen' }, '');
   citySheetPushed = true;
+  citySheetPicked = false; citySearchEmptyLogged = false;
   logFunnelEvent('city_sheet_open');
 }
 function closeSheet(type){
@@ -9500,6 +9507,7 @@ window.addEventListener('popstate', ()=>{
   }
   if(citySheetPushed){
     citySheetPushed = false;
+    if(!citySheetPicked){ try{ logFunnelEvent('city_close_nopick'); }catch(e){} }
     $('#citySheetBg').classList.remove('open');
     return;
   }
@@ -10282,6 +10290,9 @@ const FUNNEL_STEP_LABELS = {
   time_sheet_open: '태어난 시간 입력 시도',
   time_input_error: '시간 입력 오류',
   city_sheet_open: '태어난 곳 입력 시도',
+  city_search_empty: '태어난 곳 검색 결과 없음',
+  city_pick: '태어난 곳 선택',
+  city_close_nopick: '태어난 곳 고르지 않고 닫음',
   submit_click: "'내 사주 보기' 클릭",
   submit_blocked: '제출 막힘(필수값 누락)',
   // 2026-10-04: 막힘 사유별 세분화 — submit_blocked는 합계로 그대로 두고, 아래 3개로 원인을 나눠 본다.
