@@ -856,8 +856,9 @@ window.SajuAnalytics = (function(){
   .hook-teaser-btn:active{ transform:translateY(1px); }
   .hook-ask-btn{ margin-top:8px; background:transparent; }
   /* 2026-10-31 주제 선택 무료 풀이: 요약 카드 아래 "지금 가장 궁금한 건?" 칩 + 주제별 짧은 풀이 */
-  .topic-pick{ margin-top:4px; }
-  .topic-pick-title{ font-family:"Noto Serif KR"; font-weight:900; font-size:17px; color:var(--ink); margin-bottom:4px; }
+  .topic-pick{ margin-top:18px; padding-top:18px; border-top:1px dashed var(--gold-line); }
+  .topic-pick-title{ font-family:"Noto Serif KR"; font-weight:900; font-size:18px; color:var(--gold); margin-bottom:4px; }
+  .topic-pick-title::before{ content:"✦ "; font-size:13px; }
   .topic-pick-sub{ font-size:12.5px; color:var(--ink-soft); margin-bottom:12px; line-height:1.5; }
   .topic-chips{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
   .topic-chip{
@@ -866,6 +867,16 @@ window.SajuAnalytics = (function(){
   }
   .topic-chip i{ display:block; font-style:normal; font-family:"Noto Serif KR"; font-weight:900; font-size:22px; line-height:1.2; margin-bottom:3px; color:var(--gold); }
   .topic-chip:active{ transform:translateY(1px); }
+  .topic-chip[hidden]{ display:none !important; }
+  .topic-chip-palm{ grid-column:1 / -1; display:flex; align-items:center; justify-content:center; gap:12px; padding:12px 8px; text-align:left; }
+  .topic-chip-palm i{ margin-bottom:0; }
+  .topic-chip-palm em{ display:block; font-style:normal; font-weight:400; font-size:11.5px; color:var(--ink-soft); margin-top:1px; }
+  /* 칸이 왼쪽 위부터 오른쪽으로 하나씩 차례로 은은하게 빛난다(한 바퀴 약 6초). 한 번 눌렀거나 '동작 줄이기' 설정이면 멈춘다. */
+  @keyframes topicWave{ 0%{ box-shadow:0 0 0 rgba(212,175,99,0); border-color:rgba(255,255,255,.2); transform:none; } 5%{ box-shadow:0 0 14px rgba(212,175,99,.55); border-color:var(--gold); transform:translateY(-1px); } 14%{ box-shadow:0 0 0 rgba(212,175,99,0); border-color:rgba(255,255,255,.2); transform:none; } 100%{ box-shadow:0 0 0 rgba(212,175,99,0); border-color:rgba(255,255,255,.2); transform:none; } }
+  #topicChips:not(.seen) .topic-chip[aria-pressed="false"]{ animation:topicWave 6s ease-in-out infinite; }
+  #topicChips:not(.seen) .topic-chip[aria-pressed="false"]:nth-child(1){ animation-delay:0s; } #topicChips:not(.seen) .topic-chip[aria-pressed="false"]:nth-child(2){ animation-delay:.45s; } #topicChips:not(.seen) .topic-chip[aria-pressed="false"]:nth-child(3){ animation-delay:.9s; }
+  #topicChips:not(.seen) .topic-chip[aria-pressed="false"]:nth-child(4){ animation-delay:1.35s; } #topicChips:not(.seen) .topic-chip[aria-pressed="false"]:nth-child(5){ animation-delay:1.8s; } #topicChips:not(.seen) .topic-chip[aria-pressed="false"]:nth-child(6){ animation-delay:2.25s; } #topicChips:not(.seen) .topic-chip[aria-pressed="false"]:nth-child(7){ animation-delay:2.7s; }
+  @media (prefers-reduced-motion: reduce){ #topicChips .topic-chip{ animation:none !important; } }
   .topic-chip[aria-pressed="true"]{ background:var(--gold); border-color:var(--gold); color:#1b1b1b; }
   .topic-chip[aria-pressed="true"] i{ color:#1b1b1b; }
   .topic-ask-link{ display:block; margin:12px auto 0; background:none; border:0; padding:6px 8px; color:var(--ink-soft); font:600 12.5px "Noto Sans KR",sans-serif; text-decoration:underline; cursor:pointer; }
@@ -1287,6 +1298,7 @@ window.SajuAnalytics = (function(){
   .tal-actions .submit-btn{ margin-top:0; font-size:14.5px; padding:14px 0; flex:1; width:auto; }
   .tal-ghost{ flex:1; padding:14px 0; border-radius:100px; border:1px solid var(--gold-line); background:none; color:var(--gold); font-family:"Noto Serif KR"; font-weight:900; font-size:14.5px; cursor:pointer; }
   /* 2026-12: 손금×사주 합본 리포트(12,900원) — 입구 카드(관리자 먼저) + 전체 화면 시트. 기본 틀은 부적 시트(tal-*)와 같다. */
+  .cat-picker .palm-entry{ margin:0; }
   .palm-entry{ margin:14px 0 6px; padding:16px; border-radius:var(--radius-md); border:1px solid var(--gold-line); background:linear-gradient(160deg, rgba(143,183,207,.12), rgba(212,175,99,.10)); }
   .palm-entry[hidden]{ display:none; }
   .palm-entry-badge{ display:inline-block; padding:2px 9px; border-radius:999px; margin-bottom:8px; background:linear-gradient(160deg, var(--gold), #b8912f); color:#241d13; font-size:10.5px; font-weight:900; letter-spacing:.04em; }
@@ -2146,6 +2158,7 @@ window.SajuAnalytics = (function(){
             <button type="button" class="topic-chip" data-topic="match" aria-pressed="false"><i aria-hidden="true">合</i>궁합</button>
             <button type="button" class="topic-chip" data-topic="all" aria-pressed="false"><i aria-hidden="true">命</i>전체 사주</button>
             <button type="button" class="topic-chip" data-topic="new" aria-pressed="false"><i aria-hidden="true">歲</i>신년운세</button>
+            <button type="button" class="topic-chip topic-chip-palm" id="topicPalmChip" hidden><i aria-hidden="true">掌</i><span>손금<em>사진을 올려 사주와 함께 보기</em></span></button>
           </div>
           <button type="button" class="topic-ask-link" id="hookAskBtn">위에 없다면, 직접 물어보기</button>
           <div class="topic-out" id="topicOut" aria-live="polite"></div>
@@ -2330,6 +2343,12 @@ window.SajuAnalytics = (function(){
                 <div class="cat-option-desc">성격·기질부터 지금의 흐름까지, 사주 전체를 폭넓게 풀어드려요.</div>
                 <div class="cat-option-price">9,900원</div>
               </button>
+              <div class="palm-entry" id="palmEntry" hidden>
+                <div class="palm-entry-title">손금과 사주를 함께 읽는 합본 리포트</div>
+                <div class="palm-entry-sub">사진을 올리면 손금을 읽고, 내 사주와 같은 말·다른 말을 나란히 풀어 드려요. 기본 풀이는 무료예요.</div>
+                <button type="button" class="submit-btn" id="palmOpenBtn">손금 읽어 보기 (무료)</button>
+                <div class="pm-mine" id="palmMine" hidden></div>
+              </div>
               <button type="button" class="cat-option cat-option-premium" data-cat="lifetime">
                 <div class="cat-option-badge">PREMIUM</div>
                 <div class="cat-option-name">평생운 프리미엄 👑</div>
@@ -2433,7 +2452,6 @@ window.SajuAnalytics = (function(){
               </div>
             </div>
             <div class="tal-entry" id="talEntry">
-              <div class="tal-entry-badge">NEW · 부적</div>
               <div class="tal-entry-title">마음을 담은 나만의 부적, 1,900원</div>
               <div class="tal-entry-sub">내 사주에서 보완하면 좋은 기운을 색과 문양에 담아, 고화질 이미지로 만들어 드려요. 질문하지 않아도 바로 받을 수 있어요.</div>
               <div class="tal-entry-row">
@@ -2442,13 +2460,6 @@ window.SajuAnalytics = (function(){
                 <button type="button" class="tal-mini k-match" data-tal-kind="match"><b>良緣</b><span>궁합 부적</span></button>
               </div>
               <div class="tal-mine" id="talMine" hidden></div>
-            </div>
-            <div class="palm-entry" id="palmEntry" hidden>
-              <div class="palm-entry-badge">NEW · 손금×사주</div>
-              <div class="palm-entry-title">손바닥 사진과 사주를 함께 읽는 합본 리포트</div>
-              <div class="palm-entry-sub">사진을 올리면 손금을 읽고, 내 사주와 같은 말·다른 말을 나란히 풀어 드려요. 기본 풀이는 무료예요.</div>
-              <button type="button" class="submit-btn" id="palmOpenBtn">손금 읽어 보기 (무료)</button>
-              <div class="pm-mine" id="palmMine" hidden></div>
             </div>
           </div>
 
@@ -8849,6 +8860,8 @@ async function pickTopic(key){
 }
 $('#topicChips')?.addEventListener('click', (e)=>{
   const b = e.target.closest && e.target.closest('.topic-chip');
+  if(b) $('#topicChips').classList.add('seen');   // 한 번이라도 눌렀으면 순서 반짝임을 멈춘다
+  if(b && b.id === 'topicPalmChip'){ try{ openPalmSheet(); }catch(err){} return; }
   if(b && b.dataset.topic) pickTopic(b.dataset.topic);
 });
 // 2026-08-30: 포트원(PortOne) V2 결제창을 실제로 띄운다(KG이니시스 테스트 채널).
@@ -11922,7 +11935,7 @@ function pmLsSet(k, v){ try{ localStorage.setItem(k, v); } catch(e){} }
 function pmLsDel(k){ try{ localStorage.removeItem(k); } catch(e){} }
 function palmCanSee(){ return PALM_PUBLIC || !!(currentProfile && currentProfile.is_admin); }
 function palmIsAdmin(){ return !!(currentProfile && currentProfile.is_admin); }
-function palmRefreshEntry(){ const e = $('#palmEntry'); if(e) e.hidden = !palmCanSee(); }
+function palmRefreshEntry(){ const e = $('#palmEntry'); if(e) e.hidden = !palmCanSee(); const c = $('#topicPalmChip'); if(c) c.hidden = !palmCanSee(); }
 function pmShow(which){
   ['Intro', 'Busy', 'Retake', 'Free', 'Gen', 'GenFail', 'Report'].forEach(n => { const el = $('#pm' + n); if(el) el.hidden = (n !== which); });
   $('#palmSheet').scrollTop = 0;
