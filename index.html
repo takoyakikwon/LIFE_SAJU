@@ -1302,6 +1302,8 @@ window.SajuAnalytics = (function(){
   .pm-slot.on{ border:1.5px solid var(--gold-line); padding:0; }
   .pm-slot img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   .pm-slot .pm-x{ position:absolute; top:4px; right:4px; width:22px; height:22px; border-radius:50%; background:rgba(0,0,0,.65); color:#fff; font-size:13px; line-height:22px; text-align:center; border:none; cursor:pointer; padding:0; }
+  .pm-slot.chk img{ filter:brightness(.55); }
+  .pm-chk-ov{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:700; text-shadow:0 1px 4px rgba(0,0,0,.6); pointer-events:none; }
   .pm-slot .pm-tag{ position:absolute; left:4px; bottom:4px; padding:1px 7px; border-radius:999px; background:rgba(16,27,48,.82); color:var(--gold); font-size:10.5px; }
   .pm-hand{ display:flex; gap:8px; margin-bottom:12px; }
   .pm-hand button{ flex:1; padding:11px 0; border-radius:12px; border:1px solid var(--line); background:none; color:var(--ink-soft); font-family:"Noto Sans KR"; font-weight:700; font-size:13.5px; cursor:pointer; }
@@ -2709,10 +2711,11 @@ window.SajuAnalytics = (function(){
       <div class="tal-card">
         <div class="tal-lbl">손바닥 사진 (1~3장)</div>
         <div class="pm-slots" id="pmSlots"></div>
+        <p class="tal-help" style="margin:8px 0 0;text-align:center"><button type="button" id="pmAlbum" style="background:none;border:none;color:var(--ink-soft);text-decoration:underline;font:inherit;cursor:pointer;padding:4px">이미 찍어 둔 사진은 앨범에서 고르기</button></p>
         <ul class="pm-tips">
           <li>손바닥을 활짝 펴고 손가락 끝부터 손목까지 화면에 가득 차게 찍어 주세요.</li>
           <li>밝은 자연광에서, 플래시와 그림자 없이 찍으면 선이 잘 보여요.</li>
-          <li>손바닥이 아닌 사진, 그림, 흐린 사진은 읽을 수 없어서 다시 찍어 달라고 안내해요.</li>
+          <li>사진을 올리면 바로 확인해서, 손바닥이 아니거나 흐리면 그 자리에서 다시 찍어 달라고 알려 드려요.</li>
         </ul>
         <p class="tal-help">사진은 손금을 읽는 순간에만 쓰이고 서버에 저장되지 않아요. 읽은 결과(선의 모양)만 리포트에 남아요.</p>
       </div>
@@ -11911,7 +11914,7 @@ const PALM_MINE_KEY = 'sajuPalms_v1';
 const PALM_VIEW_MS = 15 * 86400000;
 const PALM_SLOT_LABELS = [['정면', '필수'], ['가까이', '선택'], ['엄지 벌려', '선택']];
 const PALM_EL_COLOR = ['#6f8f68', '#e08a76', '#dcb26a', '#cfd3da', '#6aa3c9'];
-const palmState = { hand: 'right', imgs: [null, null, null], busy: false, reading: null, readingSummary: null, free: null, sajuSnap: null, slot: 0 };
+const palmState = { hand: 'right', imgs: [null, null, null], chk: [null, null, null], chkSeq: [0, 0, 0], busy: false, reading: null, readingSummary: null, free: null, sajuSnap: null, slot: 0 };
 
 function pmEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function pmLsGet(k){ try{ return localStorage.getItem(k); } catch(e){ return null; } }
@@ -11985,9 +11988,9 @@ function closePalmSheet(){
 function pmRenderSlots(){
   const box = $('#pmSlots'); if(!box) return;
   box.innerHTML = palmState.imgs.map((img, i) => img
-    ? `<div class="pm-slot on" data-slot="${i}"><img src="${img}" alt="손바닥 사진 ${i + 1}"><span class="pm-tag">${PALM_SLOT_LABELS[i][0]}</span><button type="button" class="pm-x" data-x="${i}" aria-label="사진 지우기">×</button></div>`
+    ? `<div class="pm-slot on${palmState.chk[i] === 'checking' ? ' chk' : ''}" data-slot="${i}"><img src="${img}" alt="손바닥 사진 ${i + 1}"><span class="pm-tag">${PALM_SLOT_LABELS[i][0]}${palmState.chk[i] === 'ok' ? ' ✓' : ''}</span>${palmState.chk[i] === 'checking' ? '<span class="pm-chk-ov">확인 중…</span>' : ''}<button type="button" class="pm-x" data-x="${i}" aria-label="사진 지우기">×</button></div>`
     : `<button type="button" class="pm-slot" data-slot="${i}"><b>+</b>${PALM_SLOT_LABELS[i][0]}<em>${PALM_SLOT_LABELS[i][1]}</em></button>`).join('');
-  $('#pmReadBtn').disabled = !palmState.imgs[0] || palmState.busy;
+  $('#pmReadBtn').disabled = !palmState.imgs[0] || palmState.busy || palmState.chk.some(c => c === 'checking');
 }
 // 사진을 줄여서(긴 변 1280px, JPEG) 올릴 수 있는 크기로 만든다. 모든 처리는 브라우저 안에서만 한다.
 function pmLoadImage(file){
@@ -12016,10 +12019,37 @@ function pmLoadImage(file){
     img.src = url;
   });
 }
+// 카메라를 바로 켜거나(camera=true) 앨범을 연다. 휴대폰 브라우저는 capture 속성이 있으면 선택 창 없이 카메라가 켜진다.
+function pmPick(slot, camera){
+  const f = $('#pmFile'); if(!f) return;
+  palmState.slot = slot; f.value = '';
+  if(camera) f.setAttribute('capture', 'environment'); else f.removeAttribute('capture');
+  f.click();
+}
+// 사진을 올리자마자 그 한 장을 바로 점검한다(손바닥이 아니거나 흐리면 그 자리에서 다시 올리도록 안내).
 async function pmOnFile(file){
   const slot = palmState.slot;
+  const seq = (palmState.seq = (palmState.seq || 0) + 1);
   pmErr('');
-  try{ palmState.imgs[slot] = await pmLoadImage(file); } catch(err){ pmErr(err.message); }
+  let img;
+  try{ img = await pmLoadImage(file); } catch(err){ pmErr(err.message); pmRenderSlots(); return; }
+  palmState.imgs[slot] = img; palmState.chk[slot] = 'checking'; palmState.chkSeq[slot] = seq;
+  pmRenderSlots();
+  const base = { visitorId: VISITOR_ID, hand: palmState.hand, slot, images: [img] };
+  try{
+    const d = await palmCall('palm_check', base);
+    if(palmState.chkSeq[slot] !== seq || palmState.imgs[slot] !== img) return; // 그 사이 바뀐 사진이면 무시
+    if(d.status === 'retake'){
+      logFunnelEvent('palm_retake_' + String(d.code || 'x').replace(/[^a-z_]/g, '').slice(0, 30));
+      palmState.imgs[slot] = null; palmState.chk[slot] = null;
+      pmErr((d.title ? d.title + ' — ' : '') + (d.text || '다른 사진으로 다시 올려 주세요.'));
+      try{ $('#pmErr').scrollIntoView({ block: 'center', behavior: 'smooth' }); }catch(e){}
+    } else { palmState.chk[slot] = 'ok'; }
+  } catch(err){
+    if(palmState.chkSeq[slot] !== seq || palmState.imgs[slot] !== img) return;
+    // 점검 서버가 잠시 안 될 때는 막지 않고, 손금 읽기 단계에서 다시 확인한다.
+    palmState.chk[slot] = 'skip';
+  }
   pmRenderSlots();
 }
 
@@ -12111,7 +12141,7 @@ function pmRenderFree(){
       `<div class="pm-lockbox"><b>사주와 손금, 같은 말과 다른 말</b> 6가지 주제 표<br><b>5개 선 상세</b> 선마다 모양·해석·사주 연결·활용 팁<br><b>영역별 풀이 6개</b> 재물·일·연애결혼·건강생활·관계·성장<br><b>대운과 시기</b> 10년 단위 흐름, 앞으로 5년, 내년 한 해 자세히<br><b>이번 달부터 해볼 일</b>과 비어 있는 오행 채우기 생활 팁</div>` +
       `<div class="pm-price">${PALM_PRICE.toLocaleString('ko-KR')}원</div>` +
       `<button type="button" class="submit-btn" id="pmPayBtn">${PALM_PRICE.toLocaleString('ko-KR')}원 결제하고 전체 리포트 보기</button>` +
-      `<p class="tal-note" style="margin-top:10px">로그인 없이 구매할 수 있어요 · 리포트는 15일 동안 다시 볼 수 있어요<br>사진 판독은 결제 전에 이미 끝났어요. 디지털 콘텐츠라 결제 후에는 환불이 어려워요.</p>` +
+      `<p class="tal-note" style="margin-top:10px">로그인 없이 구매할 수 있어요 · 리포트는 15일 동안 다시 볼 수 있어요</p>` +
       (admin ? `<div class="pm-adm">관리자 전용<button type="button" id="pmAdminBtn">관리자 무료 열람 (0원)</button><button type="button" id="pmRealBtn">실제 결제 시험 (${PALM_PRICE.toLocaleString('ko-KR')}원, 관리자 우회 없이)</button></div>` : '') +
     `</div>` +
     `<div style="text-align:center;margin-top:14px"><button type="button" class="tal-ghost" id="pmAgainBtn" style="flex:none;padding:11px 18px;font-size:13px">다른 사진으로 다시 읽기</button></div>`;
@@ -12288,8 +12318,7 @@ function pmRenderReport(rep, meta){
     `<div class="pm-card"><h3>${pmEsc(n.year)}년의 한 줄</h3><p class="pm-body" style="font-weight:700">${pmEsc(n.headline)}</p>${pmEv('기회', n.chance)}${pmEv('조심', n.caution)}${pmEv('손금', n.palm)}${pmEv('한 가지', n.one)}</div>`);
   h += sec('act', '이번 달부터 해볼 일',
     `<div class="pm-card">${rep.actions.map((a, i) => `<div class="pm-chk"><i>${i + 1}</i><span>${pmEsc(a)}</span></div>`).join('')}</div>` +
-    `<div class="pm-card"><h3>비어 있는 기운 채우기${rep.fill_elements.element && rep.fill_elements.element !== '균형' ? ' · ' + pmEsc(rep.fill_elements.element) : ''}</h3>${rep.fill_elements.tips.map(t => `<div class="pm-chk"><i>·</i><span>${pmEsc(t)}</span></div>`).join('')}<p class="pm-soft" style="font-size:11.5px;margin-top:8px">전통의 상징에 따른 생활 제안이며 효과를 보장하는 것은 아니에요.</p></div>` +
-    `<div class="pm-note">손금과 사주는 전통 해석이며 과학적 예측이 아닙니다. 중요한 결정은 본인의 판단과 전문가 상담을 바탕으로 하세요.</div>` +
+    `<div class="pm-card"><h3>비어 있는 기운 채우기${rep.fill_elements.element && rep.fill_elements.element !== '균형' ? ' · ' + pmEsc(rep.fill_elements.element) : ''}</h3>${rep.fill_elements.tips.map(t => `<div class="pm-chk"><i>·</i><span>${pmEsc(t)}</span></div>`).join('')}</div>` +
     `<div class="tal-actions pm-noprint" style="margin-top:14px"><button type="button" class="submit-btn" id="pmPrintBtn">PDF로 저장</button><button type="button" class="tal-ghost" id="pmDoneBtn">닫기</button></div>` +
     `<p class="tal-note pm-noprint">${meta && meta.expiresAt ? (() => { const e = new Date(meta.expiresAt); return isNaN(e) ? '' : '이 리포트는 ' + (e.getMonth() + 1) + '월 ' + e.getDate() + '일까지 다시 볼 수 있어요.'; })() : ''}</p>`);
   $('#pmReport').innerHTML = h;
@@ -12317,15 +12346,17 @@ document.addEventListener('click', (e) => {
   const hand = t.closest('#pmHand button');
   if(hand){ palmState.hand = hand.dataset.h; document.querySelectorAll('#pmHand button').forEach(b => b.classList.toggle('on', b === hand)); return; }
   const x = t.closest('.pm-x');
-  if(x){ e.stopPropagation(); palmState.imgs[+x.dataset.x] = null; pmRenderSlots(); return; }
+  if(x){ e.stopPropagation(); palmState.imgs[+x.dataset.x] = null; palmState.chk[+x.dataset.x] = null; palmState.chkSeq[+x.dataset.x]++; pmErr(''); pmRenderSlots(); return; }
   const slot = t.closest('#pmSlots .pm-slot');
-  if(slot){ palmState.slot = +slot.dataset.slot; $('#pmFile').value = ''; $('#pmFile').click(); return; }
+  if(slot){ pmPick(+slot.dataset.slot, true); return; }
+  const album = t.closest('#pmAlbum');
+  if(album){ pmPick(palmState.imgs[0] ? (palmState.imgs[1] ? 2 : 1) : 0, false); return; }
   const tab = t.closest('#pmTabs button');
   if(tab){ pmTabClick(tab.dataset.pms); return; }
 });
 $('#pmFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if(f) pmOnFile(f); });
 $('#pmReadBtn').addEventListener('click', palmRead);
-$('#pmRetakeBtn').addEventListener('click', () => { palmState.imgs = [null, null, null]; pmShow('Intro'); pmRenderSlots(); pmErr(''); });
+$('#pmRetakeBtn').addEventListener('click', () => { palmState.imgs = [null, null, null]; palmState.chk = [null, null, null]; palmState.chkSeq = [0, 0, 0]; pmShow('Intro'); pmRenderSlots(); pmErr(''); });
 $('#pmGenRetry').addEventListener('click', () => { if(palmLastPending) palmClaim(palmLastPending); });
 $('#pmClose').addEventListener('click', closePalmSheet);
 $('#palmSheet').addEventListener('scroll', pmTabSync, { passive: true });
