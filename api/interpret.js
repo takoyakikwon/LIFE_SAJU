@@ -30,6 +30,7 @@ const MODEL_BY_CATEGORY = {
   career: process.env.OPENAI_MODEL_CAREER || DEFAULT_MODEL,
   lifetime: process.env.OPENAI_MODEL_LIFETIME || DEFAULT_MODEL,
   ask: process.env.OPENAI_MODEL_ASK || DEFAULT_MODEL,
+  palm: process.env.OPENAI_MODEL_PALM || DEFAULT_MODEL,
 };
 
 // 결제 기록(purchases 테이블) 연동용. Vercel 환경변수에 아래 두 개가 등록되어 있어야 합니다.
@@ -1888,11 +1889,11 @@ async function reserveAskPreview(req, visitorId) {
   const ipHash = hashRequestIp(req);
   const since = encodeURIComponent(new Date(Date.now() - 24 * 3600 * 1000).toISOString());
   try {
-    const dayTotal = await countAskUsage(`created_at=gte.${since}&visitor_id=not.like.${TOPIC_USAGE_PREFIX}*`);
+    const dayTotal = await countAskUsage(`created_at=gte.${since}&visitor_id=not.like.${TOPIC_USAGE_PREFIX}*&visitor_id=not.like.pr:*`);
     if (dayTotal === null) return fail(503, 'store_error', '맛보기를 잠시 쓸 수 없어요. 잠시 후 다시 시도해주세요.');
     if (dayTotal >= ASK_PREVIEW_DAILY_CAP) return fail(429, 'daily_cap', '오늘 무료 맛보기가 마감됐어요. 전체 답변은 바로 확인하실 수 있어요.');
     if (ipHash) {
-      const ipCount = await countAskUsage(`ip_hash=eq.${ipHash}&created_at=gte.${since}&visitor_id=not.like.${TOPIC_USAGE_PREFIX}*`);
+      const ipCount = await countAskUsage(`ip_hash=eq.${ipHash}&created_at=gte.${since}&visitor_id=not.like.${TOPIC_USAGE_PREFIX}*&visitor_id=not.like.pr:*`);
       if (ipCount === null) return fail(503, 'store_error', '맛보기를 잠시 쓸 수 없어요. 잠시 후 다시 시도해주세요.');
       if (ipCount >= ASK_PREVIEW_IP_DAILY_LIMIT) return fail(429, 'ip_limit', '무료 맛보기를 오늘 여러 번 사용하셨어요. 전체 답변은 바로 확인하실 수 있어요.');
     }
@@ -2383,6 +2384,220 @@ async function handleTalismanRequest({ res, payload }) {
 }
 
 // ============================================================
+// 손금×사주 합본 리포트 (2026-12) — category:'palm_read'(무료 판독) / 'palm_report'(유료 12,900원)
+//  - 사진은 저장하지 않는다. palm_read 가 사진을 AI 에 한 번 보내 "허용 목록 값"으로 된 판독 결과만 돌려준다.
+//    손바닥이 아니거나 읽을 수 없는 사진이면 retake(재촬영 요청)를 돌려주고, 결제 단계로 넘어가지 못하게 한다.
+//  - palm_report 는 결제를 포트원에 재조회해 확인한 뒤(관리자는 0원 admin_bypass) 3부를 병렬로 만들어 기록한다.
+//    같은 결제번호로 다시 요청하면 기록된 리포트를 15일 동안 다시 보여 준다. 생성이 실패하면 'failed' 로 남기고
+//    같은 결제번호로 다시 시도할 수 있다(결제는 유지, 새 결제 불필요).
+//  - 환불 없음(사업주 결정). 그래서 결제 전에 사진 판독을 통과해야만 결제 버튼이 열린다(화면 쪽 규칙).
+// ============================================================
+let _palmLib = null;
+function palmLib() { return _palmLib || (_palmLib = require('./_palm.js')); }
+const PALM_USAGE_PREFIX = 'pr:';
+const PALM_READ_VISITOR_DAILY = Math.max(1, parseInt(process.env.PALM_READ_VISITOR_DAILY || '10', 10) || 10);
+const PALM_READ_IP_DAILY = Math.max(1, parseInt(process.env.PALM_READ_IP_DAILY || '25', 10) || 25);
+const PALM_READ_DAILY_CAP = Math.max(1, parseInt(process.env.PALM_READ_DAILY_CAP || '400', 10) || 400);
+const PALM_VISITOR_RE = /^[A-Za-z0-9._-]{1,80}$/;
+const MODEL_PALM_VISION = process.env.OPENAI_MODEL_PALM_VISION || process.env.OPENAI_MODEL_PALM || DEFAULT_MODEL;
+const MODEL_PALM_TEXT = process.env.OPENAI_MODEL_PALM || DEFAULT_MODEL;
+const PALM_PART_MAX_TOKENS = 7000;
+
+async function reservePalmRead(req, visitorId) {
+  const fail = (status, code, message) => ({ ok: false, status, code, message });
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return fail(503, 'store_unavailable', '잠시 후 다시 시도해주세요.');
+  const vid = typeof visitorId === 'string' ? visitorId.trim() : '';
+  if (!PALM_VISITOR_RE.test(vid)) return fail(400, 'no_visitor', '새로고침 후 다시 시도해주세요.');
+  const ipHash = hashRequestIp(req);
+  const since = encodeURIComponent(new Date(Date.now() - 24 * 3600 * 1000).toISOString());
+  try {
+    const dayTotal = await countAskUsage(`created_at=gte.${since}&visitor_id=like.${PALM_USAGE_PREFIX}*`);
+    if (dayTotal === null) return fail(503, 'store_error', '잠시 후 다시 시도해주세요.');
+    if (dayTotal >= PALM_READ_DAILY_CAP) return fail(429, 'daily_cap', '오늘 손금 판독이 마감됐어요. 내일 다시 이용해 주세요.');
+    const mine = await countAskUsage(`created_at=gte.${since}&visitor_id=like.${PALM_USAGE_PREFIX}${vid}:*`);
+    if (mine === null) return fail(503, 'store_error', '잠시 후 다시 시도해주세요.');
+    if (mine >= PALM_READ_VISITOR_DAILY) return fail(429, 'visitor_limit', '오늘 사진을 여러 번 올리셨어요. 내일 다시 시도해 주세요.');
+    if (ipHash) {
+      const ipCount = await countAskUsage(`ip_hash=eq.${ipHash}&created_at=gte.${since}&visitor_id=like.${PALM_USAGE_PREFIX}*`);
+      if (ipCount === null) return fail(503, 'store_error', '잠시 후 다시 시도해주세요.');
+      if (ipCount >= PALM_READ_IP_DAILY) return fail(429, 'ip_limit', '오늘 여러 번 사용하셨어요. 내일 다시 시도해 주세요.');
+    }
+    const key = `${PALM_USAGE_PREFIX}${vid}:${Date.now().toString(36)}${crypto.randomBytes(3).toString('hex')}`;
+    const ins = await fetch(`${SUPABASE_URL}/rest/v1/qa_free_usage`, {
+      method: 'POST',
+      headers: askStoreHeaders({ 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
+      body: JSON.stringify({ visitor_id: key, ip_hash: ipHash }),
+    });
+    if (!ins.ok) { console.error('reservePalmRead insert failed:', ins.status, await ins.text()); return fail(503, 'store_error', '잠시 후 다시 시도해주세요.'); }
+    const rows = await ins.json();
+    return { ok: true, id: Array.isArray(rows) && rows[0] ? rows[0].id : null };
+  } catch (e) {
+    console.error('reservePalmRead error:', e);
+    return fail(503, 'store_error', '잠시 후 다시 시도해주세요.');
+  }
+}
+// 사주 자료는 화면이 이미 만들어 보내는 문자열 묶음(buildPersonBlock)이다. 문자열만 받고 길이를 제한한다.
+function palmSajuFrom(payload) {
+  const s = payload && payload.saju;
+  if (!s || typeof s !== 'object') return null;
+  const o = {};
+  for (const k of ['년주', '월주', '일주', '시주', '일간', '오행분포', '현재대운', '공망', '사주상세']) {
+    if (s[k] == null) { o[k] = null; continue; }
+    if (typeof s[k] !== 'string') return null;
+    o[k] = s[k].replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, k === '사주상세' ? 2500 : 200);
+  }
+  if (!o.일주 || !o.일간 || !o.오행분포) return null;
+  return o;
+}
+function palmCtxFrom(payload, reading) {
+  const saju = palmSajuFrom(payload);
+  if (!saju) return null;
+  const clip = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n) : '');
+  const name = clip(payload.name, 20).replace(/[\r\n]/g, ' ');
+  const gender = payload.gender === '여' ? '여' : '남';
+  const seunYears = Array.isArray(payload.seunYears) ? payload.seunYears.map((y) => parseInt(y, 10)) : [];
+  const yearsOk = seunYears.length === 5 && seunYears.every((y, i) => y >= 2000 && y <= 2100 && (i === 0 || y === seunYears[i - 1] + 1));
+  return {
+    name, gender, reading, saju,
+    sajuText: buildPersonSajuZiweiBlock(saju, null, '', undefined),
+    band: (Array.isArray(payload.band) ? payload.band.slice(0, 12) : []).map((b) => ({
+      s: Math.max(0, Math.min(120, parseInt(b && b.s, 10) || 0)), e: Math.max(0, Math.min(130, parseInt(b && b.e, 10) || 0)),
+      gz: clip(b && b.gz, 6), cur: !!(b && b.cur),
+    })).filter((b) => b.gz && b.e >= b.s),
+    daeunText: clip(payload.daeunText, 3000),
+    seunText: clip(payload.seunText, 2000),
+    seunYears: yearsOk ? seunYears : null,
+  };
+}
+async function palmCallJson(apiKey, messages, maxTokens, model, evaluate, deadline) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    if (attempt > 1 && Date.now() > deadline) break;
+    const r = await callOpenAI(apiKey, messages, maxTokens, model);
+    if (!r || !r.ok || !r.text) continue;
+    const out = evaluate(r.text);
+    if (out) return out;
+    console.warn('[palm] 응답 형식 검사 실패(시도 ' + attempt + ')');
+  }
+  return null;
+}
+async function handlePalmRead({ req, res, payload, apiKey, isAdmin }) {
+  const lib = palmLib();
+  const hand = payload.hand === 'left' ? 'left' : 'right';
+  const vi = lib.validateImages(payload.images);
+  if (!vi.ok) { res.status(400).json({ error: '사진을 확인하지 못했어요. 다른 사진으로 다시 시도해 주세요.', code: vi.code }); return; }
+  const ctx = palmCtxFrom(payload, null);
+  if (!ctx) { res.status(400).json({ error: '사주 정보를 먼저 확인해 주세요.', code: 'no_saju' }); return; }
+  let gate = { ok: true, id: null };
+  if (!isAdmin) {
+    gate = await reservePalmRead(req, payload.visitorId);
+    if (!gate.ok) { res.status(gate.status).json({ error: gate.message, code: gate.code }); return; }
+  }
+  const fail502 = async (code) => { await releaseAskPreview(gate.id); res.status(502).json({ error: '사진을 읽지 못했어요. 잠시 후 다시 시도해 주세요.', code }); };
+  try {
+    const deadline = Date.now() + 200000;
+    const v = await callOpenAI(apiKey, lib.buildVisionMessages(payload.images, hand), 1500, MODEL_PALM_VISION);
+    if (!v || !v.ok || !v.text) { await fail502('vision_failed'); return; }
+    const ev = lib.evaluateVision(v.text, payload.images.length, hand);
+    console.log('[palm:read]', JSON.stringify({ model: MODEL_PALM_VISION, status: ev.status, code: ev.code || null, usage: v.usage || null }));
+    if (ev.status === 'error') { await fail502('vision_parse'); return; }
+    if (ev.status === 'retake') { res.status(200).json({ status: 'retake', code: ev.code, title: ev.title, text: ev.text }); return; }
+    ctx.reading = ev.reading;
+    const free = await palmCallJson(apiKey, lib.buildFreePrompt(ctx), 2500, MODEL_PALM_TEXT, lib.evaluateFree, deadline);
+    if (!free) { await fail502('free_failed'); return; }
+    res.status(200).json({ status: 'ok', reading: ev.reading, readingSummary: lib.readingSummary(ev.reading), usedImages: ev.usedImages, free });
+  } catch (e) {
+    console.error('handlePalmRead error:', e);
+    await releaseAskPreview(gate.id);
+    res.status(500).json({ error: '서버 내부 오류가 발생했습니다.', code: 'server_error' });
+  }
+}
+async function findPalmPurchase(paymentId) {
+  const r = await fetch(
+    `${SUPABASE_URL}/rest/v1/purchases?payment_id=eq.${encodeURIComponent(paymentId)}&category=eq.palm&status=eq.paid&select=payload,created_at&limit=1`,
+    { headers: { 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` } }
+  );
+  if (!r.ok) throw new Error('lookup ' + r.status);
+  const rows = await r.json();
+  return Array.isArray(rows) && rows.length ? rows[0] : null;
+}
+function palmReportToText(rep) {
+  const L = [];
+  L.push(rep.one_line.title, rep.one_line.body, '', '[나는 어떤 사람]', rep.who.nature, rep.who.drains, rep.who.element_note, '');
+  rep.lines.forEach((l) => { L.push(`[${palmLib().LINE_NAME[l.id]}] ${l.meaning} ${l.link} ${l.tip}`); });
+  L.push('', '[같은 말·다른 말] ' + rep.agree.summary, '');
+  rep.areas.forEach((a) => { L.push(`[${a.title}] ${a.headline} ${a.saju} ${a.palm} ${a.tip}`); });
+  L.push('', '[시기] ' + rep.daeun.current_summary);
+  rep.years.forEach((y) => { L.push(`${y.year}년 ${y.gz} ${y.keyword}: ${y.text}`); });
+  L.push('', `[${rep.next_year.year}년] ${rep.next_year.headline}`, ...rep.actions.map((a, i) => `${i + 1}. ${a}`));
+  return L.join('\n');
+}
+async function handlePalmReport({ res, payload, apiKey, user, isAdmin }) {
+  const lib = palmLib();
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) { res.status(503).json({ error: '리포트를 잠시 만들 수 없어요. 잠시 후 다시 시도해주세요.', code: 'store_unavailable' }); return; }
+  const paymentId = typeof payload.paymentId === 'string' ? payload.paymentId : '';
+  if (!/^[A-Za-z0-9_.-]{8,80}$/.test(paymentId)) { res.status(400).json({ error: '결제 정보가 올바르지 않아요.', code: 'bad_payment' }); return; }
+  // 1) 이미 만든 리포트면 기록된 것을 다시 보여 준다(기간 안에서만).
+  let prior = null;
+  try { prior = await findPalmPurchase(paymentId); }
+  catch (e) { console.error('findPalmPurchase error:', e); res.status(503).json({ error: '리포트를 불러오지 못했어요. 잠시 후 다시 시도해주세요.', code: 'lookup_failed' }); return; }
+  if (prior) {
+    const saved = prior.payload && prior.payload.palm_report;
+    const created = new Date(prior.created_at);
+    if (!saved) { res.status(500).json({ error: '리포트 정보를 찾지 못했어요. 고객센터로 문의해 주세요.', code: 'no_saved' }); return; }
+    if (isNaN(created) || Date.now() > created.getTime() + lib.PALM_VIEW_DAYS * 86400000) { res.status(410).json({ error: '다시 볼 수 있는 기간(15일)이 지났어요.', code: 'expired' }); return; }
+    res.status(200).json({ kind: 'palm', report: saved, createdAt: created.toISOString(), expiresAt: new Date(created.getTime() + lib.PALM_VIEW_DAYS * 86400000).toISOString(), again: true });
+    return;
+  }
+  if (payload.mode === 'view') { res.status(404).json({ error: '이 결제로 만든 리포트를 찾지 못했어요.', code: 'not_found' }); return; }
+  // 2) 새 구매: 입력 검사 → 결제 검증 → 재사용 차단 → 생성·기록.
+  const reading = lib.sanitizeReading(payload.reading);
+  const ctx = reading ? palmCtxFrom(payload, reading) : null;
+  if (!ctx || !ctx.seunYears) { res.status(400).json({ error: '리포트 입력 값이 올바르지 않아요. 처음부터 다시 시도해 주세요.', code: 'bad_input' }); return; }
+  const seenLines = ['life', 'head', 'heart'].filter((id) => reading.lines[id].visible !== 'none').length;
+  if (seenLines < 2) { res.status(400).json({ error: '손금 판독 결과가 부족해요. 사진을 다시 올려 주세요.', code: 'bad_reading' }); return; }
+  if (!isAdmin) {
+    const pc = await verifyPortOnePayment(paymentId, lib.PALM_PRICE_KRW);
+    if (!pc.ok) { res.status(402).json({ error: `결제 확인에 실패했습니다. (${pc.reason})`, code: 'pay_unverified' }); return; }
+    if (await isPaymentAlreadyUsed(paymentId)) { res.status(409).json({ error: '이미 사용된 결제입니다. 같은 결제로 다시 요청할 수 없습니다.', code: 'pay_used' }); return; }
+  }
+  const amount = isAdmin ? 0 : lib.PALM_PRICE_KRW;
+  const recordBase = {
+    userId: user ? user.id : null, category: 'palm', amount, visitorId: payload.visitorId || null,
+    pgProvider: isAdmin ? 'admin_bypass' : 'portone_inicis', paymentId,
+  };
+  try {
+    const deadline = Date.now() + 215000;
+    const [a, b, c] = await Promise.all([
+      palmCallJson(apiKey, lib.buildPartA(ctx), PALM_PART_MAX_TOKENS, MODEL_PALM_TEXT, lib.evaluatePartA, deadline),
+      palmCallJson(apiKey, lib.buildPartB(ctx), PALM_PART_MAX_TOKENS, MODEL_PALM_TEXT, lib.evaluatePartB, deadline),
+      palmCallJson(apiKey, lib.buildPartC(ctx), PALM_PART_MAX_TOKENS, MODEL_PALM_TEXT, (t) => lib.evaluatePartC(t, ctx), deadline),
+    ]);
+    if (!a || !b || !c) {
+      console.error('[palm:report] 부분 실패', JSON.stringify({ a: !!a, b: !!b, c: !!c }));
+      await recordPurchase(Object.assign({}, recordBase, { status: 'failed', payload: { palm: { reading, parts: { a: !!a, b: !!b, c: !!c } } }, resultText: '[AI 생성 실패 — 결제는 완료됨] 손금×사주 리포트' }));
+      res.status(502).json({ error: '결제는 확인됐어요. 리포트를 만드는 중 문제가 생겼어요. 같은 화면에서 다시 시도하면 이어서 만들어 드려요.', code: 'ai_failed' });
+      return;
+    }
+    const sajuView = {}; ['년주', '월주', '일주', '시주', '일간', '오행분포'].forEach((k) => { sajuView[k] = ctx.saju[k]; });
+    const report = Object.assign({ v: 1, name: ctx.name || null, readingSummary: lib.readingSummary(reading), seunYears: ctx.seunYears, saju: sajuView, band: ctx.band }, a, b, c);
+    const created = new Date();
+    const recorded = await recordPurchase(Object.assign({}, recordBase, { payload: { palm: { reading }, palm_report: report }, resultText: palmReportToText(report) }));
+    if (!recorded) console.error('palm purchase record failed (리포트는 전달함):', paymentId);
+    res.status(200).json({ kind: 'palm', report, createdAt: created.toISOString(), expiresAt: new Date(created.getTime() + lib.PALM_VIEW_DAYS * 86400000).toISOString() });
+  } catch (e) {
+    console.error('handlePalmReport error:', e);
+    await recordPurchase(Object.assign({}, recordBase, { status: 'failed', payload: { palm: { reading } }, resultText: '[서버 오류 — 결제는 완료됨] 손금×사주 리포트' }));
+    res.status(500).json({ error: '결제는 확인됐어요. 서버 오류로 리포트를 만들지 못했어요. 다시 시도해 주세요.', code: 'server_error' });
+  }
+}
+async function handlePalmRequest({ req, res, payload, apiKey }) {
+  const user = payload.access_token ? await verifySupabaseUser(payload.access_token) : null;
+  const isAdmin = user ? await checkIsAdmin(user.id) : false;
+  if (payload.category === 'palm_read') { await handlePalmRead({ req, res, payload, apiKey, isAdmin }); return; }
+  await handlePalmReport({ res, payload, apiKey, user, isAdmin });
+}
+
+// ============================================================
 // 친구 초대 보상 (2026-10-07 설계서: "사주결 친구 초대 보상(질문권) 설계서")
 //  - 초대자가 공유하면 방문자별 초대 코드(qa_invites)를 만들고, 친구가 ?inv=코드 링크로 들어와
 //    기본운세를 확인하면 초대자 지갑에 질문권 +1회를 적립한다. 초대 횟수는 무제한, 보상은 초대자당 하루 3회.
@@ -2811,6 +3026,12 @@ module.exports = async (req, res) => {
   // 부적 구매·재열람: 사주 데이터가 필요 없다(종류·오행은 브라우저가 고르고 서버가 허용 목록으로 검사).
   if (payload && payload.category === 'talisman') {
     await handleTalismanRequest({ res, payload });
+    return;
+  }
+
+  // 손금×사주 합본 리포트(2026-12): palm_read(무료 사진 판독·재촬영 안내) / palm_report(유료 12,900원, 관리자 0원).
+  if (payload && (payload.category === 'palm_read' || payload.category === 'palm_report')) {
+    await handlePalmRequest({ req, res, payload, apiKey });
     return;
   }
 
