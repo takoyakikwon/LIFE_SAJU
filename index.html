@@ -11918,9 +11918,9 @@ talResumeIfAny();
    - 환불이 없는 상품이라, 결제 단계는 사진 판독을 통과한 뒤에만 열린다. 판독은 서버(api/interpret.js category:'palm_read')가 한다.
    - 사진은 서버에 저장하지 않는다. 판독 결과(허용 목록 값)만 브라우저가 들고 있다가 결제 후 리포트 요청에 같이 보낸다.
    - 모바일은 결제창이 페이지를 이동했다 돌아오므로, 결제 직전 요청 본문(사진 제외)을 localStorage 에 잠깐 저장한다.
-   - PALM_PUBLIC 이 false 인 동안은 관리자 계정에만 입구가 보인다.
+   - PALM_PUBLIC 이 false 면 관리자 계정에만 입구가 보인다(2026-12-08 true 로 전환해 전체 공개).
    ========================================================= */
-const PALM_PUBLIC = false;
+const PALM_PUBLIC = true;
 const PALM_PRICE = 12900;
 const PALM_PENDING_KEY = 'sajuPalmPending_v1';
 const PALM_MINE_KEY = 'sajuPalms_v1';
