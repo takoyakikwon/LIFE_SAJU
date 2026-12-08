@@ -1286,6 +1286,114 @@ window.SajuAnalytics = (function(){
   .tal-actions{ display:flex; gap:8px; margin-top:6px; }
   .tal-actions .submit-btn{ margin-top:0; font-size:14.5px; padding:14px 0; flex:1; width:auto; }
   .tal-ghost{ flex:1; padding:14px 0; border-radius:100px; border:1px solid var(--gold-line); background:none; color:var(--gold); font-family:"Noto Serif KR"; font-weight:900; font-size:14.5px; cursor:pointer; }
+  /* 2026-12: 손금×사주 합본 리포트(12,900원) — 입구 카드(관리자 먼저) + 전체 화면 시트. 기본 틀은 부적 시트(tal-*)와 같다. */
+  .palm-entry{ margin:14px 0 6px; padding:16px; border-radius:var(--radius-md); border:1px solid var(--gold-line); background:linear-gradient(160deg, rgba(143,183,207,.12), rgba(212,175,99,.10)); }
+  .palm-entry[hidden]{ display:none; }
+  .palm-entry-badge{ display:inline-block; padding:2px 9px; border-radius:999px; margin-bottom:8px; background:linear-gradient(160deg, var(--gold), #b8912f); color:#241d13; font-size:10.5px; font-weight:900; letter-spacing:.04em; }
+  .palm-entry-title{ font-family:"Noto Serif KR"; font-weight:900; font-size:16px; line-height:1.45; margin-bottom:4px; }
+  .palm-entry-sub{ font-size:12.5px; color:var(--ink-soft); line-height:1.6; margin-bottom:12px; }
+  .palm-entry .submit-btn{ margin-top:0; }
+  .pm-mine{ margin-top:10px; font-size:12px; color:var(--ink-soft); }
+  .pm-mine button{ border:none; background:none; color:var(--gold); font-weight:800; font-size:12.5px; cursor:pointer; text-decoration:underline; text-underline-offset:3px; padding:2px 6px 2px 0; font-family:"Noto Sans KR"; }
+  .pm-slots{ display:flex; gap:8px; }
+  .pm-slot{ position:relative; flex:1; min-width:0; aspect-ratio:3/4; border-radius:14px; border:1.5px dashed var(--line); background:rgba(6,10,20,.4); color:var(--ink-soft); font-family:"Noto Sans KR"; font-size:12px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:4px; text-align:center; overflow:hidden; }
+  .pm-slot b{ font-size:22px; color:var(--gold); font-weight:400; line-height:1; }
+  .pm-slot em{ font-style:normal; font-size:10.5px; color:var(--ink-faint); }
+  .pm-slot.on{ border:1.5px solid var(--gold-line); padding:0; }
+  .pm-slot img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .pm-slot .pm-x{ position:absolute; top:4px; right:4px; width:22px; height:22px; border-radius:50%; background:rgba(0,0,0,.65); color:#fff; font-size:13px; line-height:22px; text-align:center; border:none; cursor:pointer; padding:0; }
+  .pm-slot .pm-tag{ position:absolute; left:4px; bottom:4px; padding:1px 7px; border-radius:999px; background:rgba(16,27,48,.82); color:var(--gold); font-size:10.5px; }
+  .pm-hand{ display:flex; gap:8px; margin-bottom:12px; }
+  .pm-hand button{ flex:1; padding:11px 0; border-radius:12px; border:1px solid var(--line); background:none; color:var(--ink-soft); font-family:"Noto Sans KR"; font-weight:700; font-size:13.5px; cursor:pointer; }
+  .pm-hand button.on{ border-color:var(--gold); color:var(--gold); background:rgba(224,187,90,.12); }
+  .pm-tips{ margin:10px 0 0; padding:0; list-style:none; font-size:12px; color:var(--ink-soft); line-height:1.6; }
+  .pm-tips li{ padding-left:14px; position:relative; margin-top:3px; }
+  .pm-tips li::before{ content:'·'; position:absolute; left:3px; color:var(--gold); }
+  .pm-scanwrap{ position:relative; width:min(220px,60vw); aspect-ratio:3/4; margin:26px auto 16px; border-radius:18px; overflow:hidden; border:1px solid var(--gold-line); background:#000; }
+  .pm-scanwrap img{ width:100%; height:100%; object-fit:cover; display:block; opacity:.9; }
+  .pm-scan{ position:absolute; left:0; right:0; top:0; height:10px; background:rgba(224,187,90,.6); box-shadow:0 0 14px 4px rgba(224,187,90,.55); animation:pmScan 2.8s ease-in-out infinite; }
+  @keyframes pmScan{ 0%,100%{ top:0; } 50%{ top:calc(100% - 10px); } }
+  .pm-steps{ list-style:none; margin:0 auto; padding:0; max-width:280px; text-align:left; font-size:13px; color:var(--ink-faint); }
+  .pm-steps li{ padding:5px 0 5px 24px; position:relative; transition:color .4s; }
+  .pm-steps li::before{ content:'○'; position:absolute; left:2px; color:var(--ink-faint); }
+  .pm-steps li.on{ color:var(--ink); }
+  .pm-steps li.on::before{ content:'●'; color:var(--gold); }
+  .pm-steps li.done{ color:var(--ink-soft); }
+  .pm-steps li.done::before{ content:'✓'; color:var(--gold); }
+  .pm-retake{ text-align:center; padding:50px 6px 10px; }
+  .pm-retake .pm-ico{ font-size:42px; margin-bottom:8px; }
+  .pm-retake h2{ margin-bottom:8px; }
+  .pm-retake p{ color:var(--ink-soft); font-size:13.5px; line-height:1.7; margin:0 0 20px; }
+  .pm-h{ font-family:"Noto Serif KR"; font-weight:900; line-height:1.45; }
+  .pm-lead-title{ font-size:21px; margin:2px 0 10px; }
+  .pm-body{ font-size:14px; line-height:1.85; color:var(--ink); margin:0; }
+  .pm-soft{ font-size:13px; line-height:1.75; color:var(--ink-soft); margin:0; }
+  .pm-chips{ display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 0; }
+  .pm-chip{ font-size:11.5px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); color:var(--ink-soft); }
+  .pm-chip.g{ border-color:var(--gold-line); color:var(--gold); background:rgba(224,187,90,.08); }
+  .pm-sec{ margin-top:22px; scroll-margin-top:58px; }
+  .pm-sec > .tal-eyebrow{ margin-bottom:8px; }
+  .pm-pillars{ display:flex; gap:6px; }
+  .pm-pil{ flex:1; text-align:center; padding:9px 2px 8px; border-radius:12px; border:1px solid var(--line); background:rgba(6,10,20,.35); }
+  .pm-pil.me{ border-color:var(--gold-line); }
+  .pm-pil small{ display:block; font-size:10.5px; color:var(--ink-faint); margin-bottom:2px; }
+  .pm-pil b{ display:block; font-family:"Noto Serif KR"; font-size:20px; letter-spacing:.04em; }
+  .pm-pil span{ font-size:10.5px; color:var(--ink-faint); }
+  .pm-el{ display:flex; gap:6px; margin-top:12px; }
+  .pm-el div{ flex:1; text-align:center; font-size:11px; color:var(--ink-soft); }
+  .pm-el i{ display:block; width:100%; border-radius:6px; margin-bottom:4px; min-height:3px; }
+  .pm-el .bar{ height:46px; display:flex; align-items:flex-end; }
+  .pm-lines .pm-ln{ display:flex; gap:10px; padding:11px 0; border-bottom:1px solid var(--line); align-items:flex-start; }
+  .pm-lines .pm-ln:last-child{ border:none; }
+  .pm-ln .pm-n{ flex:0 0 26px; height:26px; border-radius:50%; background:#101b30; border:1.5px solid var(--gold); color:var(--gold); font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .pm-ln.lock .pm-n{ border-color:rgba(243,234,210,.4); color:rgba(243,234,210,.6); }
+  .pm-ln .pm-t{ flex:1; min-width:0; font-size:13px; line-height:1.7; color:var(--ink); }
+  .pm-ln .pm-t b{ font-size:13.5px; margin-right:6px; }
+  .pm-ln.lock .pm-t{ color:var(--ink-faint); }
+  .pm-conf{ display:inline-block; font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:6px; margin-left:4px; vertical-align:1px; }
+  .pm-conf.high{ background:rgba(111,143,104,.28); color:#b7d3af; } .pm-conf.mid{ background:rgba(185,138,68,.28); color:#ecc98b; } .pm-conf.low{ background:rgba(178,59,46,.22); color:#f1b6ad; }
+  .pm-lockbox{ margin-top:6px; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,.04); border:1px dashed var(--line); font-size:12.5px; color:var(--ink-soft); line-height:1.7; }
+  .pm-lockbox b{ color:var(--ink); }
+  .pm-buy{ margin-top:22px; padding:16px; border-radius:var(--radius-md); border:1px solid var(--gold-line); background:linear-gradient(160deg, rgba(212,175,99,.12), rgba(178,59,46,.07)); }
+  .pm-buy h3{ font-family:"Noto Serif KR"; font-size:16px; margin:0 0 8px; color:var(--ink); }
+  .pm-price{ font-family:"Noto Serif KR"; font-weight:900; font-size:22px; margin:2px 0 10px; }
+  .pm-buy .submit-btn{ margin-top:8px; }
+  .pm-adm{ margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); font-size:11.5px; color:var(--ink-faint); }
+  .pm-adm button{ display:block; width:100%; margin-top:6px; padding:11px 0; border-radius:100px; border:1px solid var(--line); background:none; color:var(--ink-soft); font-family:"Noto Sans KR"; font-size:13px; cursor:pointer; }
+  .pm-tabs{ position:sticky; top:0; z-index:5; display:flex; gap:6px; overflow-x:auto; padding:10px 0; margin:0 -16px; padding-left:16px; padding-right:16px; background:var(--paper); border-bottom:1px solid var(--line); -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+  .pm-tabs::-webkit-scrollbar{ display:none; }
+  .pm-tabs button{ flex:none; font-family:"Noto Sans KR"; font-size:12px; padding:6px 11px; border-radius:999px; border:1px solid var(--line); background:none; color:var(--ink-soft); cursor:pointer; white-space:nowrap; }
+  .pm-tabs button.on{ background:var(--gold); color:#241a05; border-color:var(--gold); font-weight:700; }
+  .pm-card{ border:1px solid var(--line); background:var(--paper-card); border-radius:var(--radius-md); padding:14px; margin-top:10px; }
+  .pm-card h3{ font-family:"Noto Serif KR"; font-size:15px; margin:0 0 8px; color:var(--gold); }
+  .pm-ev{ display:flex; gap:10px; margin-top:8px; font-size:13px; line-height:1.7; }
+  .pm-ev > span:first-child{ flex:0 0 58px; color:var(--gold); font-size:11px; padding-top:2px; }
+  .pm-ev > span:last-child{ color:var(--ink); }
+  .pm-row{ display:flex; align-items:center; gap:10px; margin-bottom:2px; }
+  .pm-row h3{ margin:0; flex:1; }
+  .pm-tbl{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  .pm-tbl th{ text-align:left; color:var(--ink-faint); font-weight:500; font-size:11px; padding:6px 6px 6px 0; border-bottom:1px solid var(--line); }
+  .pm-tbl td{ padding:9px 6px 9px 0; border-bottom:1px solid var(--line); vertical-align:top; color:var(--ink); line-height:1.6; }
+  .pm-tbl tr:last-child td{ border:none; }
+  .pm-tbl td.k{ color:var(--ink-soft); white-space:nowrap; }
+  .pm-tag{ display:inline-block; white-space:nowrap; font-size:10.5px; padding:2px 7px; border-radius:6px; font-weight:700; }
+  .pm-tag.same{ background:rgba(111,143,104,.25); color:#b7d3af; } .pm-tag.add{ background:rgba(76,120,147,.28); color:#a9cbe0; } .pm-tag.diff{ background:rgba(185,138,68,.28); color:#ecc98b; }
+  .pm-note{ background:rgba(255,255,255,.04); border-left:3px solid var(--gold); padding:10px 12px; border-radius:0 10px 10px 0; font-size:12px; line-height:1.65; color:var(--ink-soft); margin-top:10px; }
+  .pm-band{ display:flex; border-radius:10px; overflow:hidden; margin:6px 0 4px; }
+  .pm-band div{ text-align:center; font-size:11.5px; padding:10px 0; color:#f3ead2; background:#5b4a22; border-right:1px solid var(--paper); min-width:0; }
+  .pm-band div.cur{ background:#a8503f; font-weight:700; }
+  .pm-band-axis{ display:flex; font-size:10px; color:var(--ink-faint); }
+  .pm-band-axis span{ flex:1; }
+  .pm-chk{ display:flex; gap:9px; font-size:13px; color:var(--ink); line-height:1.65; margin-top:9px; }
+  .pm-chk i{ font-style:normal; color:var(--gold); flex:none; font-weight:700; }
+  .pm-fail{ text-align:center; padding:60px 6px 10px; }
+  .pm-fail p{ color:var(--ink-soft); font-size:13.5px; line-height:1.75; margin:0 0 18px; }
+  @media print{
+    body > *:not(#palmSheet){ display:none !important; }
+    #palmSheet{ position:static !important; overflow:visible !important; background:#fff !important; color:#111 !important; }
+    #palmSheet *{ color:#111 !important; background:transparent !important; border-color:#bbb !important; box-shadow:none !important; }
+    .pm-tabs,.pm-noprint,.tal-close{ display:none !important; }
+  }
   .ask-talisman-hint{ margin:8px 0 0; text-align:center; }
   .ask-talisman-hint button{ border:none; background:none; color:var(--ink-soft); font-family:"Noto Sans KR"; font-size:12.5px; cursor:pointer; padding:2px 4px; text-decoration:underline; text-underline-offset:3px; }
   .ask-talisman-hint button b{ color:var(--gold); }
@@ -2333,6 +2441,13 @@ window.SajuAnalytics = (function(){
               </div>
               <div class="tal-mine" id="talMine" hidden></div>
             </div>
+            <div class="palm-entry" id="palmEntry" hidden>
+              <div class="palm-entry-badge">NEW · 손금×사주</div>
+              <div class="palm-entry-title">손바닥 사진과 사주를 함께 읽는 합본 리포트</div>
+              <div class="palm-entry-sub">사진을 올리면 손금을 읽고, 내 사주와 같은 말·다른 말을 나란히 풀어 드려요. 기본 풀이는 무료예요.</div>
+              <button type="button" class="submit-btn" id="palmOpenBtn">손금 읽어 보기 (무료)</button>
+              <div class="pm-mine" id="palmMine" hidden></div>
+            </div>
           </div>
 
           <div id="aiStepLove" hidden>
@@ -2576,6 +2691,53 @@ window.SajuAnalytics = (function(){
       <div class="tal-actions"><button type="button" class="submit-btn" id="talSaveBtn">이미지 저장</button><button type="button" class="tal-ghost" id="talDoneBtn">닫기</button></div>
       <p class="tal-note">이미지가 저장되지 않으면 부적을 길게 눌러 저장해 주세요.</p>
     </div>
+  </div>
+</div>
+<div id="palmSheet" class="tal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+  <div class="tal-wrap">
+    <button type="button" class="tal-close pm-noprint" id="pmClose">← 닫기</button>
+    <input type="file" id="pmFile" accept="image/*" hidden>
+    <div id="pmIntro">
+      <div class="tal-eyebrow">사주결 · 손금×사주</div>
+      <h2 id="pmTitle">손바닥 사진으로 보는 합본 리포트</h2>
+      <p class="tal-lead">손바닥 사진을 올리면 손금의 모양을 읽고, 내 사주와 함께 풀어 드려요. 읽기까지는 무료예요.</p>
+      <div class="tal-card">
+        <div class="tal-lbl">어느 손으로 볼까요?</div>
+        <div class="pm-hand" id="pmHand"><button type="button" data-h="left">왼손</button><button type="button" data-h="right" class="on">오른손 (주로 쓰는 손)</button></div>
+        <p class="tal-help" style="margin-top:0">주로 쓰는 손은 현재와 앞날을, 반대 손은 타고난 기질을 본다고 전해져요. 한 손만 올려도 풀이돼요.</p>
+      </div>
+      <div class="tal-card">
+        <div class="tal-lbl">손바닥 사진 (1~3장)</div>
+        <div class="pm-slots" id="pmSlots"></div>
+        <ul class="pm-tips">
+          <li>손바닥을 활짝 펴고 손가락 끝부터 손목까지 화면에 가득 차게 찍어 주세요.</li>
+          <li>밝은 자연광에서, 플래시와 그림자 없이 찍으면 선이 잘 보여요.</li>
+          <li>손바닥이 아닌 사진, 그림, 흐린 사진은 읽을 수 없어서 다시 찍어 달라고 안내해요.</li>
+        </ul>
+        <p class="tal-help">사진은 손금을 읽는 순간에만 쓰이고 서버에 저장되지 않아요. 읽은 결과(선의 모양)만 리포트에 남아요.</p>
+      </div>
+      <div class="tal-err" id="pmErr" hidden></div>
+      <button type="button" class="submit-btn" id="pmReadBtn" disabled>손금 읽기 (무료)</button>
+      <p class="tal-note">로그인 없이 이용할 수 있어요 · 기본 풀이는 결제 없이 확인해요</p>
+    </div>
+    <div id="pmBusy" class="tal-busy" hidden>
+      <div class="pm-scanwrap"><img id="pmBusyImg" alt=""><i class="pm-scan"></i></div>
+      <ul class="pm-steps" id="pmSteps"><li>손바닥 위치를 찾는 중</li><li>손금 선을 읽는 중</li><li>사주와 겹쳐 보는 중</li></ul>
+    </div>
+    <div id="pmRetake" class="pm-retake" hidden>
+      <div class="pm-ico">📷</div>
+      <h2 id="pmRetakeTitle"></h2>
+      <p id="pmRetakeText"></p>
+      <button type="button" class="submit-btn" id="pmRetakeBtn">사진 다시 올리기</button>
+    </div>
+    <div id="pmFree" hidden></div>
+    <div id="pmGen" class="tal-busy" hidden>결제를 확인하고 리포트를 만드는 중이에요.<br>1~2분 걸릴 수 있어요. 창을 닫지 말고 기다려 주세요.</div>
+    <div id="pmGenFail" class="pm-fail" hidden>
+      <h2>리포트를 만드는 중 문제가 생겼어요</h2>
+      <p id="pmGenFailText"></p>
+      <button type="button" class="submit-btn" id="pmGenRetry">다시 만들기</button>
+    </div>
+    <div id="pmReport" hidden></div>
   </div>
 </div>
 <div id="payModal" class="modal-overlay" hidden>
@@ -9855,8 +10017,8 @@ function escapeHtml(str){
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
     .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
-const CATEGORY_LABEL = { comprehensive:'종합 사주 해석', love:'연애·재회운', compatibility:'궁합&결혼', newyear:'2027 신년운세', wealth:'재물운', career:'취업·사업·이동운', pet:'반려동물궁합', lifetime:'평생운 프리미엄', ask:'질문형 상담', ask_pack:'질문 이용권' };
-const CATEGORY_FILE_LABEL = { comprehensive:'종합사주', love:'연애운', compatibility:'궁합', newyear:'신년운세', wealth:'재물운', career:'취업사업운', pet:'반려동물궁합', lifetime:'평생운프리미엄', ask:'질문상담', ask_pack:'질문이용권' };
+const CATEGORY_LABEL = { comprehensive:'종합 사주 해석', love:'연애·재회운', compatibility:'궁합&결혼', newyear:'2027 신년운세', wealth:'재물운', career:'취업·사업·이동운', pet:'반려동물궁합', lifetime:'평생운 프리미엄', ask:'질문형 상담', ask_pack:'질문 이용권', palm:'손금×사주 합본' };
+const CATEGORY_FILE_LABEL = { comprehensive:'종합사주', love:'연애운', compatibility:'궁합', newyear:'신년운세', wealth:'재물운', career:'취업사업운', pet:'반려동물궁합', lifetime:'평생운프리미엄', ask:'질문상담', ask_pack:'질문이용권', palm:'손금사주합본' };
 const PURCHASE_STATUS_LABEL = { paid:'결제완료', pending:'대기중', failed:'실패', refunded:'환불됨' };
 // 결제한 리포트를 "내 결제내역"에서 다시 볼 수 있는 기간(일). 이 기간이 지나면 화면에서는
 // 더 이상 다시 열어볼 수 없지만(서버 데이터는 그대로 남아있음), 그 안에 PDF로 받아두면
@@ -10315,8 +10477,26 @@ const FUNNEL_STEP_LABELS = {
   tal_pay_fail: '부적 결제 실패·오류',
   tal_pay_success: '부적 결제 완료',
   tal_report_view: '부적 이미지 보기',
+  palm_entry: '손금 리포트 입구 열기',
+  palm_read_start: '손금 사진 읽기 시작',
+  palm_read_ok: '손금 판독 통과',
+  palm_free_view: '손금 무료 결과 보기',
+  palm_buy_click: '손금 결제하기 클릭',
+  palm_pay_paid: '손금 결제 완료(결제창 승인)',
+  palm_pay_success: '손금 리포트 생성 완료',
+  palm_pay_cancel: '손금 결제창에서 취소',
+  palm_pay_fail: '손금 결제 실패·오류',
+  palm_report_view: '손금 리포트 보기',
+  palm_retake_not_palm: '손금 재촬영: 손바닥 아님',
+  palm_retake_back_of_hand: '손금 재촬영: 손등',
+  palm_retake_blurry: '손금 재촬영: 흔들림',
+  palm_retake_dark: '손금 재촬영: 어두움',
+  palm_retake_too_far: '손금 재촬영: 너무 멀음',
+  palm_retake_cropped: '손금 재촬영: 잘림',
+  palm_retake_glare: '손금 재촬영: 빛 반사',
+  palm_retake_lines_unclear: '손금 재촬영: 선이 안 보임',
 };
-const FUNNEL_PAY_ORDER = ['pay_modal_open','pay_click','pay_window_open','pay_cancel','pay_fail','pay_success','report_view','tal_pay_pass','tal_pay_match','tal_pay_wealth','tal_pay_cancel','tal_pay_fail','tal_pay_success','tal_report_view'];
+const FUNNEL_PAY_ORDER = ['pay_modal_open','pay_click','pay_window_open','pay_cancel','pay_fail','pay_success','report_view','tal_pay_pass','tal_pay_match','tal_pay_wealth','tal_pay_cancel','tal_pay_fail','tal_pay_success','tal_report_view','palm_entry','palm_read_start','palm_read_ok','palm_free_view','palm_buy_click','palm_pay_paid','palm_pay_success','palm_report_view'];
 const FUNNEL_STEP_ORDER = ['visit','date_sheet_open','date_input_error','time_sheet_open','time_input_error','city_sheet_open','submit_click','submit_blocked','submit_blocked_date','submit_blocked_time','submit_blocked_lunar','form_submit'];
 // 2026-09-26: 방문 이후 어느 입력 단계에서 이탈하는지 세분화해서 보여주는 패널.
 // funnel_events에 쌓이는 세분화 이벤트(date_sheet_open 등)를 event_type별 방문자 수로 집계하는
@@ -11355,6 +11535,7 @@ async function loginWithKakao(){
 }
 
 function updateAccountBtn(){
+  try{ palmRefreshEntry(); }catch(err){}   // 손금×사주 입구(관리자 먼저)
   const btn = $('#accountBtn');
   if(!btn) return;
   if(currentSession){
@@ -11714,6 +11895,445 @@ $('#talPartnerUnknown').addEventListener('change', () => { $('#talPartnerTime').
 document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && !$('#talSheet').hidden) closeTalSheet(); });
 talRenderMine();
 talResumeIfAny();
+
+/* =========================================================
+   손금×사주 합본 리포트 — 12,900원 (2026-12)
+   - 흐름: 사진 올리기 → (무료) 사진 판독 → 읽을 수 없으면 재촬영 요청 → 무료 결과 → 결제 → 전체 리포트.
+   - 환불이 없는 상품이라, 결제 단계는 사진 판독을 통과한 뒤에만 열린다. 판독은 서버(api/interpret.js category:'palm_read')가 한다.
+   - 사진은 서버에 저장하지 않는다. 판독 결과(허용 목록 값)만 브라우저가 들고 있다가 결제 후 리포트 요청에 같이 보낸다.
+   - 모바일은 결제창이 페이지를 이동했다 돌아오므로, 결제 직전 요청 본문(사진 제외)을 localStorage 에 잠깐 저장한다.
+   - PALM_PUBLIC 이 false 인 동안은 관리자 계정에만 입구가 보인다.
+   ========================================================= */
+const PALM_PUBLIC = false;
+const PALM_PRICE = 12900;
+const PALM_PENDING_KEY = 'sajuPalmPending_v1';
+const PALM_MINE_KEY = 'sajuPalms_v1';
+const PALM_VIEW_MS = 15 * 86400000;
+const PALM_SLOT_LABELS = [['정면', '필수'], ['가까이', '선택'], ['엄지 벌려', '선택']];
+const PALM_EL_COLOR = ['#6f8f68', '#e08a76', '#dcb26a', '#cfd3da', '#6aa3c9'];
+const palmState = { hand: 'right', imgs: [null, null, null], busy: false, reading: null, readingSummary: null, free: null, sajuSnap: null, slot: 0 };
+
+function pmEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function pmLsGet(k){ try{ return localStorage.getItem(k); } catch(e){ return null; } }
+function pmLsSet(k, v){ try{ localStorage.setItem(k, v); } catch(e){} }
+function pmLsDel(k){ try{ localStorage.removeItem(k); } catch(e){} }
+function palmCanSee(){ return PALM_PUBLIC || !!(currentProfile && currentProfile.is_admin); }
+function palmIsAdmin(){ return !!(currentProfile && currentProfile.is_admin); }
+function palmRefreshEntry(){ const e = $('#palmEntry'); if(e) e.hidden = !palmCanSee(); }
+function pmShow(which){
+  ['Intro', 'Busy', 'Retake', 'Free', 'Gen', 'GenFail', 'Report'].forEach(n => { const el = $('#pm' + n); if(el) el.hidden = (n !== which); });
+  $('#palmSheet').scrollTop = 0;
+}
+function pmErr(msg){ const e = $('#pmErr'); if(!e) return; e.textContent = msg || ''; e.hidden = !msg; }
+
+// ---------- 요청 본문(사주 자료 + 대운 + 앞으로 5년) ----------
+function palmSeunYears(){
+  // 입춘(2월 4일 무렵) 기준으로 '지금 세운 연도'를 정하고, 그 다음 해부터 5년을 쓴다.
+  const now = new Date();
+  const base = (now.getMonth() > 1 || (now.getMonth() === 1 && now.getDate() >= 4)) ? now.getFullYear() : now.getFullYear() - 1;
+  return [1, 2, 3, 4, 5].map(i => base + i);
+}
+function palmSeunText(s, years){
+  const dmG = s.pillars.day.g;
+  return years.map(y => {
+    const yp = yearPillarIdx(y);
+    const god = tenGodOf(dmG, GAN_ELEMENT[yp.g], yp.g % 2);
+    return `${y}년(만 ${y - s.input.year - 1}~${y - s.input.year}세): ${GAN[yp.g]}${ZHI[yp.z]}년, ${ELEMENT_NAME[GAN_ELEMENT[yp.g]]}${ELEMENT_NAME[ZHI_ELEMENT[yp.z]]} 기운, 일간 ${GAN[dmG]}과의 십성: ${god}`;
+  }).join('\n');
+}
+function palmBand(s){
+  const today = new Date(); const b = new Date(s.input.year, s.input.month - 1, s.input.day);
+  let age = today.getFullYear() - b.getFullYear();
+  if(today.getMonth() < b.getMonth() || (today.getMonth() === b.getMonth() && today.getDate() < b.getDate())) age -= 1;
+  return s.daeun.list.map(d => ({ s: d.startAge, e: d.endAge, gz: GAN[d.g] + ZHI[d.z], cur: age >= d.startAge && age <= d.endAge }));
+}
+function palmBaseBody(){
+  const s = lastSajuResult;
+  if(!s || !s.pillars) return null;
+  const person = buildPersonBlock(s, null);
+  const years = palmSeunYears();
+  return {
+    visitorId: VISITOR_ID, name: lastName || null, gender: s.input.gender, birth: person.birth, saju: person.saju,
+    daeunText: buildLifetimeDaeunText(s, null), seunText: palmSeunText(s, years), seunYears: years, band: palmBand(s),
+  };
+}
+async function palmCall(category, body, asGuest){
+  const payload = Object.assign({ category }, body);
+  if(!asGuest && currentSession && currentSession.access_token) payload.access_token = currentSession.access_token;
+  const res = await fetch('/api/interpret', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const d = await res.json().catch(() => ({}));
+  if(!res.ok){ const e = new Error((d && d.error) || `요청을 처리하지 못했어요. (${res.status})`); e.code = d && d.code; e.status = res.status; throw e; }
+  return d;
+}
+
+// ---------- 시트 열기/닫기 ----------
+function openPalmSheet(){
+  if(!palmCanSee()) return;
+  logFunnelEvent('palm_entry');
+  $('#palmSheet').hidden = false;
+  document.body.style.overflow = 'hidden';
+  palmState.busy = false;
+  if(palmState.free){ pmShow('Free'); return; }
+  pmShow('Intro'); pmRenderSlots(); pmErr('');
+  if(!lastSajuResult) pmErr('내 사주를 먼저 확인해 주세요. 처음 화면에서 생년월일을 입력하면 돼요.');
+}
+function closePalmSheet(){
+  $('#palmSheet').hidden = true;
+  document.body.style.overflow = '';
+  palmState.busy = false;
+}
+function pmRenderSlots(){
+  const box = $('#pmSlots'); if(!box) return;
+  box.innerHTML = palmState.imgs.map((img, i) => img
+    ? `<div class="pm-slot on" data-slot="${i}"><img src="${img}" alt="손바닥 사진 ${i + 1}"><span class="pm-tag">${PALM_SLOT_LABELS[i][0]}</span><button type="button" class="pm-x" data-x="${i}" aria-label="사진 지우기">×</button></div>`
+    : `<button type="button" class="pm-slot" data-slot="${i}"><b>+</b>${PALM_SLOT_LABELS[i][0]}<em>${PALM_SLOT_LABELS[i][1]}</em></button>`).join('');
+  $('#pmReadBtn').disabled = !palmState.imgs[0] || palmState.busy;
+}
+// 사진을 줄여서(긴 변 1280px, JPEG) 올릴 수 있는 크기로 만든다. 모든 처리는 브라우저 안에서만 한다.
+function pmLoadImage(file){
+  return new Promise((resolve, reject) => {
+    if(!file || !/^image\//.test(file.type || 'image/jpeg')){ reject(new Error('사진 파일을 선택해 주세요.')); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try{
+        let w = img.naturalWidth, h = img.naturalHeight;
+        if(!w || !h){ reject(new Error('사진을 열지 못했어요.')); return; }
+        let q = 0.82, max = 1280, out = '';
+        for(let k = 0; k < 4; k++){
+          const sc = Math.min(1, max / Math.max(w, h));
+          const c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          out = c.toDataURL('image/jpeg', q);
+          if(out.length <= 1200000) break;
+          q -= 0.1; max = Math.round(max * 0.8);
+        }
+        resolve(out);
+      } catch(e){ reject(new Error('사진을 처리하지 못했어요.')); }
+      finally { URL.revokeObjectURL(url); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('사진을 열지 못했어요. 다른 사진으로 시도해 주세요.')); };
+    img.src = url;
+  });
+}
+async function pmOnFile(file){
+  const slot = palmState.slot;
+  pmErr('');
+  try{ palmState.imgs[slot] = await pmLoadImage(file); } catch(err){ pmErr(err.message); }
+  pmRenderSlots();
+}
+
+// ---------- 무료 판독 ----------
+function pmStepAnim(){
+  const lis = Array.from(document.querySelectorAll('#pmSteps li'));
+  lis.forEach(li => { li.className = ''; });
+  let i = 0;
+  const tick = () => {
+    lis.forEach((li, k) => { li.className = k < i ? 'done' : (k === i ? 'on' : ''); });
+    i = Math.min(i + 1, lis.length - 1);
+  };
+  tick();
+  return setInterval(tick, 5000);
+}
+async function palmRead(){
+  if(palmState.busy) return;
+  const base = palmBaseBody();
+  if(!base){ pmErr('내 사주를 먼저 확인해 주세요. 처음 화면에서 생년월일을 입력하면 돼요.'); return; }
+  const imgs = palmState.imgs.filter(Boolean);
+  if(!palmState.imgs[0]){ pmErr('정면 사진을 올려 주세요.'); return; }
+  palmState.busy = true; pmErr('');
+  $('#pmBusyImg').src = palmState.imgs[0];
+  pmShow('Busy');
+  const timer = pmStepAnim();
+  logFunnelEvent('palm_read_start');
+  try{
+    const d = await palmCall('palm_read', Object.assign({}, base, { hand: palmState.hand, images: imgs }));
+    if(d.status === 'retake'){
+      logFunnelEvent('palm_retake_' + String(d.code || 'x').replace(/[^a-z_]/g, '').slice(0, 30));
+      $('#pmRetakeTitle').textContent = d.title || '사진을 다시 올려 주세요';
+      $('#pmRetakeText').textContent = d.text || '';
+      pmShow('Retake');
+      return;
+    }
+    palmState.reading = d.reading; palmState.readingSummary = d.readingSummary; palmState.free = d.free;
+    palmState.sajuSnap = base.saju;
+    logFunnelEvent('palm_read_ok');
+    pmRenderFree();
+    pmShow('Free');
+    logFunnelEvent('palm_free_view');
+  } catch(err){
+    pmShow('Intro'); pmRenderSlots();
+    pmErr(err.status === 429 || err.status === 400 ? err.message : (err.message || '사진을 읽지 못했어요. 잠시 후 다시 시도해 주세요.'));
+  } finally {
+    clearInterval(timer); palmState.busy = false; pmRenderSlots();
+  }
+}
+
+// ---------- 사주 원국·오행 (판독 때 보낸 사주 문자열로 그린다) ----------
+function pmPillarsHtml(saju){
+  const cells = [['시', saju['시주']], ['일 · 나', saju['일주']], ['월', saju['월주']], ['년', saju['년주']]];
+  return '<div class="pm-pillars">' + cells.map((c, i) => {
+    const t = String(c[1] || '미상');
+    const g = t.charAt(0), z = t.charAt(1);
+    const gi = GAN.indexOf(g), zi = ZHI.indexOf(z);
+    if(gi < 0 || zi < 0) return `<div class="pm-pil${i === 1 ? ' me' : ''}"><small>${c[0]}</small><b>?</b><span>모름</span></div>`;
+    return `<div class="pm-pil${i === 1 ? ' me' : ''}"><small>${c[0]}</small><b><span style="color:${PALM_EL_COLOR[GAN_ELEMENT[gi]]};font-size:inherit">${g}</span><span style="color:${PALM_EL_COLOR[ZHI_ELEMENT[zi]]};font-size:inherit">${z}</span></b><span>${ELEMENT_NAME[GAN_ELEMENT[gi]]}${ELEMENT_NAME[ZHI_ELEMENT[zi]]}</span></div>`;
+  }).join('') + '</div>';
+}
+function pmElementsHtml(saju){
+  const counts = [0, 0, 0, 0, 0];
+  String(saju['오행분포'] || '').replace(/(목|화|토|금|수)\s*(\d+)/g, (m, n, c) => { counts[ELEMENT_NAME.indexOf(n)] = Math.min(8, +c); return m; });
+  return '<div class="pm-el">' + counts.map((c, i) => `<div><span class="bar"><i style="height:${Math.max(c * 14, 3)}px;background:${PALM_EL_COLOR[i]};opacity:${c ? 1 : .35}"></i></span>${ELEMENT_NAME[i]} ${c}</div>`).join('') + '</div>';
+}
+function pmConf(c, label){ return `<span class="pm-conf ${c === 'high' ? 'high' : (c === 'mid' ? 'mid' : 'low')}">${pmEsc(label)}</span>`; }
+
+// ---------- 무료 결과 ----------
+function pmRenderFree(){
+  const f = palmState.free, rs = palmState.readingSummary, saju = palmState.sajuSnap;
+  const byId = {}; rs.forEach(r => { byId[r.id] = r; });
+  const num = { life: 1, head: 2, heart: 3, fate: 4, sun: 5 };
+  const lineRow = (id, text) => `<div class="pm-ln"><span class="pm-n">${num[id]}</span><div class="pm-t"><b>${pmEsc(byId[id].name)}</b>${pmConf(byId[id].confidence, byId[id].confidenceLabel)}<br>${pmEsc(byId[id].shapeText)}<br><span style="color:var(--ink-soft)">${pmEsc(text)}</span></div></div>`;
+  const lockRow = (id) => byId[id].visible === 'none'
+    ? `<div class="pm-ln lock"><span class="pm-n">${num[id]}</span><div class="pm-t"><b>${pmEsc(byId[id].name)}</b><br>이번 사진에서는 뚜렷하게 보이지 않았어요.</div></div>`
+    : `<div class="pm-ln lock"><span class="pm-n">🔒</span><div class="pm-t"><b>${pmEsc(byId[id].name)}</b> 판독 완료<br>해석은 전체 리포트에서 볼 수 있어요.</div></div>`;
+  const admin = palmIsAdmin();
+  const photo = palmState.imgs[0] ? `<img src="${palmState.imgs[0]}" alt="올린 손바닥 사진" style="width:84px;height:112px;object-fit:cover;border-radius:12px;border:1px solid var(--gold-line);float:right;margin:0 0 8px 12px">` : '';
+  $('#pmFree').innerHTML =
+    `<div class="tal-eyebrow">한 줄 결론</div>` +
+    `<h2 class="pm-h pm-lead-title">${pmEsc(f.headline)}</h2>` +
+    `<p class="pm-body">${pmEsc(f.summary)}</p>` +
+    `<div class="pm-chips"><span class="pm-chip g">${f.direction === 'same' ? '사주와 손금이 같은 방향' : '사주와 손금이 조금 다른 면도 가리켜요'}</span><span class="pm-chip">손금 ${palmState.reading.lines.life.visible === 'clear' ? '선명하게' : '일부만'} 읽힘</span></div>` +
+    `<div class="pm-sec"><div class="tal-eyebrow">사주 원국</div><div class="tal-card" style="margin:0">${pmPillarsHtml(saju)}${pmElementsHtml(saju)}</div></div>` +
+    `<div class="pm-sec"><div class="tal-eyebrow">손금 · 먼저 읽은 두 선</div><div class="tal-card pm-lines" style="margin:0">${photo}${lineRow('life', f.life)}${lineRow('head', f.head)}<div style="clear:both"></div></div>` +
+    `<div class="tal-card pm-lines" style="margin-top:10px">${lockRow('heart')}${lockRow('fate')}${lockRow('sun')}</div></div>` +
+    `<div class="pm-buy">` +
+      `<h3>전체 리포트에서 더 알려 드려요</h3>` +
+      `<div class="pm-lockbox"><b>사주와 손금, 같은 말과 다른 말</b> 6가지 주제 표<br><b>5개 선 상세</b> 선마다 모양·해석·사주 연결·활용 팁<br><b>영역별 풀이 6개</b> 재물·일·연애결혼·건강생활·관계·성장<br><b>대운과 시기</b> 10년 단위 흐름, 앞으로 5년, 내년 한 해 자세히<br><b>이번 달부터 해볼 일</b>과 비어 있는 오행 채우기 생활 팁</div>` +
+      `<div class="pm-price">${PALM_PRICE.toLocaleString('ko-KR')}원</div>` +
+      `<button type="button" class="submit-btn" id="pmPayBtn">${PALM_PRICE.toLocaleString('ko-KR')}원 결제하고 전체 리포트 보기</button>` +
+      `<p class="tal-note" style="margin-top:10px">로그인 없이 구매할 수 있어요 · 리포트는 15일 동안 다시 볼 수 있어요<br>사진 판독은 결제 전에 이미 끝났어요. 디지털 콘텐츠라 결제 후에는 환불이 어려워요.</p>` +
+      (admin ? `<div class="pm-adm">관리자 전용<button type="button" id="pmAdminBtn">관리자 무료 열람 (0원)</button><button type="button" id="pmRealBtn">실제 결제 시험 (${PALM_PRICE.toLocaleString('ko-KR')}원, 관리자 우회 없이)</button></div>` : '') +
+    `</div>` +
+    `<div style="text-align:center;margin-top:14px"><button type="button" class="tal-ghost" id="pmAgainBtn" style="flex:none;padding:11px 18px;font-size:13px">다른 사진으로 다시 읽기</button></div>`;
+  const pay = $('#pmPayBtn'); if(pay) pay.addEventListener('click', () => palmPay('real_guest_or_user'));
+  const ab = $('#pmAdminBtn'); if(ab) ab.addEventListener('click', () => palmPay('admin'));
+  const rb = $('#pmRealBtn'); if(rb) rb.addEventListener('click', () => palmPay('real_guest'));
+  const ag = $('#pmAgainBtn'); if(ag) ag.addEventListener('click', () => { palmState.free = null; palmState.reading = null; pmShow('Intro'); pmRenderSlots(); pmErr(''); });
+}
+
+// ---------- 결제 → 리포트 ----------
+function palmPendingBody(){
+  const base = palmBaseBody() || {};
+  base.reading = palmState.reading;
+  return base;
+}
+function palmNewPaymentId(prefix){ return prefix + Date.now() + '_' + Math.random().toString(36).slice(2, 10); }
+async function palmPay(mode){
+  if(palmState.busy) return;
+  if(!palmState.reading){ pmShow('Intro'); return; }
+  const body = palmPendingBody();
+  if(!body.saju){ pmErr('내 사주를 먼저 확인해 주세요.'); pmShow('Intro'); return; }
+  logFunnelEvent('palm_buy_click');
+  if(mode === 'admin'){
+    palmState.busy = true;
+    await palmClaim({ paymentId: palmNewPaymentId('adm_'), body, guest: false });
+    palmState.busy = false;
+    return;
+  }
+  const guest = palmIsAdmin() || mode === 'real_guest';   // 관리자 계정이 실제 결제할 때는 로그인 토큰을 빼고 보내 '결제 검증' 경로를 탄다(관리자 우회는 '관리자 무료 열람' 버튼만).
+  if(!window.PortOne){ logPayEvent('palm_pay_fail'); logPayEvent('palm_payfail_sdk_missing'); alert('결제 모듈을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); return; }
+  const btn = $('#pmPayBtn'); const prev = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = '결제창 여는 중...'; }
+  palmState.busy = true;
+  const paymentId = palmNewPaymentId('pay_');
+  const pending = { paymentId, body, guest, at: Date.now() };
+  pmLsSet(PALM_PENDING_KEY, JSON.stringify(pending));
+  if(window.SajuAnalytics) window.SajuAnalytics.initiateCheckout({ content_name: '손금×사주 합본 리포트', value: PALM_PRICE });
+  try{
+    const response = await window.PortOne.requestPayment({
+      storeId: PORTONE_STORE_ID, channelKey: PORTONE_CHANNEL_KEY, paymentId,
+      orderName: '사주결 - 손금×사주 합본 리포트', totalAmount: PALM_PRICE, currency: 'KRW', payMethod: 'CARD',
+      windowType: { mobile: 'REDIRECTION' },
+      redirectUrl: location.origin + location.pathname,
+      customer: {
+        fullName: (lastName || (currentSession && currentSession.user && currentSession.user.user_metadata && currentSession.user.user_metadata.name)) || '고객',
+        email: (currentSession && currentSession.user && currentSession.user.email) || 'noemail@lifesaju.app',
+        phoneNumber: '010-0000-0000',
+      },
+    });
+    if(response && response.code){
+      logPayEvent(payCodeEvent(response.code, 'palm_pay_'));
+      pmLsDel(PALM_PENDING_KEY);
+      alert('결제가 완료되지 않았어요. (' + (response.message || response.code) + ')');
+      return;
+    }
+    logPayEvent('palm_pay_paid');   // 결제 확인 직후 기록(리포트 생성 성공 여부와 무관) — 결제 후 생성 실패 건도 통계에 잡히게 한다
+    await palmClaim(pending);
+  } catch(err){
+    logPayEvent('palm_pay_fail');
+    pmLsDel(PALM_PENDING_KEY);
+    alert('결제 진행 중 오류가 발생했어요. (' + err.message + ')');
+  } finally {
+    palmState.busy = false;
+    const b2 = $('#pmPayBtn'); if(b2){ b2.disabled = false; b2.textContent = prev; }
+  }
+}
+let palmLastPending = null;
+// 결제가 끝난 뒤(또는 모바일 결제창에서 돌아온 뒤, 또는 '다시 만들기') 서버에서 리포트를 받는다.
+async function palmClaim(pending){
+  palmLastPending = pending;
+  $('#palmSheet').hidden = false; document.body.style.overflow = 'hidden';
+  pmShow('Gen');
+  try{
+    const d = await palmCall('palm_report', Object.assign({}, pending.body, { paymentId: pending.paymentId }), pending.paymentId.indexOf('adm_') === 0 ? false : !!pending.guest);
+    logPayEvent('palm_pay_success');
+    pmLsDel(PALM_PENDING_KEY);
+    palmRememberPurchase(pending.paymentId, d.report);
+    if(window.SajuAnalytics && !d.again && pending.paymentId.indexOf('adm_') !== 0) window.SajuAnalytics.purchase({ paymentId: pending.paymentId, value: PALM_PRICE });
+    pmRenderReport(d.report, d);
+    pmShow('Report');
+    logPayEvent('palm_report_view');
+  } catch(err){
+    if(err.status === 409 || err.status === 400){ pmLsDel(PALM_PENDING_KEY); }
+    $('#pmGenFailText').textContent = err.status === 402
+      ? '결제가 확인되지 않았어요. 결제가 취소된 경우에는 청구되지 않아요. 결제를 마쳤는데도 이 안내가 계속되면 고객센터로 문의해 주세요.'
+      : (err.code === 'ai_failed' || err.status >= 500 ? '결제는 정상으로 확인됐어요. 아래 버튼을 누르면 같은 결제로 이어서 만들어 드려요. 추가 결제는 없어요.' : err.message);
+    $('#pmGenRetry').hidden = (err.status === 409 || err.status === 400);
+    pmShow('GenFail');
+  }
+}
+function palmResumeIfAny(){
+  let pending = null;
+  try{ pending = JSON.parse(pmLsGet(PALM_PENDING_KEY) || 'null'); } catch(e){ pending = null; }
+  if(!pending || !pending.paymentId) return;
+  if(Date.now() - pending.at > 6 * 3600 * 1000){ pmLsDel(PALM_PENDING_KEY); return; }
+  const q = new URLSearchParams(location.search);
+  if(q.get('paymentId') !== pending.paymentId) return;
+  try{ history.replaceState(history.state, '', location.pathname); } catch(e){}
+  if(q.get('code')){ logPayEvent(payCodeEvent(q.get('code'), 'palm_pay_')); pmLsDel(PALM_PENDING_KEY); return; }
+  logPayEvent('palm_pay_paid');
+  palmClaim(pending);
+}
+function palmMineList(){
+  let list = [];
+  try{ list = JSON.parse(pmLsGet(PALM_MINE_KEY) || '[]'); } catch(e){ list = []; }
+  const now = Date.now();
+  return (Array.isArray(list) ? list : []).filter(x => x && x.p && now - x.at < PALM_VIEW_MS);
+}
+function palmRememberPurchase(paymentId, report){
+  const list = palmMineList().filter(x => x.p !== paymentId);
+  list.unshift({ p: paymentId, label: (report && report.name ? report.name + ' 님 ' : '') + '손금×사주 리포트', at: Date.now() });
+  pmLsSet(PALM_MINE_KEY, JSON.stringify(list.slice(0, 10)));
+  palmRenderMine();
+}
+function palmRenderMine(){
+  const box = $('#palmMine'); if(!box) return;
+  const list = palmMineList();
+  box.hidden = !list.length;
+  if(!list.length) return;
+  box.innerHTML = '내 리포트 다시 보기 · ' + list.map(x => `<button type="button" data-palm-view="${pmEsc(x.p)}">${pmEsc(x.label)}</button>`).join('');
+}
+async function palmViewAgain(paymentId){
+  $('#palmSheet').hidden = false; document.body.style.overflow = 'hidden';
+  pmShow('Gen');
+  try{
+    const d = await palmCall('palm_report', { paymentId, mode: 'view', visitorId: VISITOR_ID }, paymentId.indexOf('adm_') === 0 ? false : true);
+    pmRenderReport(d.report, d); pmShow('Report');
+  } catch(err){
+    pmShow('Intro'); pmRenderSlots(); pmErr(err.message);
+  }
+}
+
+// ---------- 전체 리포트 그리기 ----------
+function pmEv(label, text){ return `<div class="pm-ev"><span>${pmEsc(label)}</span><span>${pmEsc(text)}</span></div>`; }
+function pmRenderReport(rep, meta){
+  const rs = {}; (rep.readingSummary || []).forEach(r => { rs[r.id] = r; });
+  const num = { life: 1, head: 2, heart: 3, fate: 4, sun: 5 };
+  const sec = (id, eyebrow, inner) => `<div class="pm-sec" id="pmS_${id}"><div class="tal-eyebrow">${eyebrow}</div>${inner}</div>`;
+  const tabs = [['one', '한눈에'], ['who', '나는 어떤 사람'], ['lines', '선별 상세'], ['agree', '같은 말·다른 말'], ['areas', '영역별'], ['people', '함께하면 좋은 사람'], ['time', '대운·시기'], ['years', '5년표'], ['next', '내년'], ['act', '실천']];
+  let h = `<div class="pm-tabs pm-noprint" id="pmTabs">${tabs.map((t, i) => `<button type="button" data-pms="${t[0]}"${i === 0 ? ' class="on"' : ''}>${t[1]}</button>`).join('')}</div>`;
+  h += sec('one', '한 줄 결론', `<h2 class="pm-h pm-lead-title">${pmEsc(rep.one_line.title)}</h2><p class="pm-body">${pmEsc(rep.one_line.body)}</p>` +
+    `<div class="pm-card">${pmPillarsHtml(rep.saju || {})}${pmElementsHtml(rep.saju || {})}</div>`);
+  const w = rep.who;
+  h += sec('who', '나는 어떤 사람 · 기질',
+    `<div class="pm-card"><h3>타고난 결</h3><p class="pm-body">${pmEsc(w.nature)}</p></div>` +
+    `<div class="pm-card"><h3>잘하는 일</h3>${w.strengths.map((s, i) => `<div class="pm-chk"><i>${i + 1}</i><span><b>${pmEsc(s.title)}</b> · ${pmEsc(s.text)}</span></div>`).join('')}</div>` +
+    `<div class="pm-card"><h3>힘이 빠지는 순간</h3><p class="pm-body">${pmEsc(w.drains)}</p></div>` +
+    `<div class="pm-card"><h3>오행 균형</h3><p class="pm-soft">${pmEsc(w.element_note)}</p></div>` +
+    `<div class="pm-card"><h3>손의 전체 인상</h3>${pmEv('정리', rep.palm_overall.shape)}${pmEv('무늬', rep.palm_overall.special)}</div>`);
+  h += sec('lines', '선별 상세 · 선마다 사주와 이어 읽기',
+    rep.lines.map(l => { const r = rs[l.id] || { name: l.id, confidence: 'low', confidenceLabel: '', shapeText: '' };
+      return `<div class="pm-card"><div class="pm-row"><span class="pm-n" style="flex:0 0 26px;height:26px;border-radius:50%;background:#101b30;border:1.5px solid var(--gold);color:var(--gold);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center">${num[l.id]}</span><h3>${pmEsc(r.name)}</h3>${pmConf(r.confidence, r.confidenceLabel)}</div>` +
+        pmEv('모양', r.shapeText) + pmEv('전통 해석', l.meaning) + pmEv('사주 연결', l.link) + pmEv('활용 팁', l.tip) + `</div>`; }).join('') +
+    `<div class="pm-note">확실도가 "흐려서 확정 어려움"인 선은 단정 문장을 쓰지 않았어요. 다시 찍어서 올리면 더 정확하게 읽을 수 있어요.</div>`);
+  const tagLabel = { same: '같은 말', add: '보태는 말', diff: '다른 말' };
+  h += sec('agree', '사주와 손금, 같은 말과 다른 말',
+    `<div class="pm-card"><table class="pm-tbl"><tr><th>주제</th><th>사주</th><th>손금</th><th></th></tr>${rep.agree.rows.map(r => `<tr><td class="k">${pmEsc(r.topic)}</td><td>${pmEsc(r.saju)}</td><td>${pmEsc(r.palm)}</td><td><span class="pm-tag ${r.tag}">${tagLabel[r.tag]}</span></td></tr>`).join('')}</table>` +
+    `<div class="pm-note">다르게 말하는 곳은 틀렸다는 뜻이 아니라 서로 다른 면이나 시기를 가리킬 수 있다는 신호예요.</div></div>` +
+    `<div class="pm-card"><h3>종합해서 읽으면</h3><p class="pm-body">${pmEsc(rep.agree.summary)}</p></div>`);
+  h += sec('areas', '영역별 풀이',
+    rep.areas.map(a => `<div class="pm-card"><h3>${pmEsc(a.title)}</h3><p class="pm-body" style="font-weight:700;margin-bottom:2px">${pmEsc(a.headline)}</p>${pmEv('사주', a.saju)}${pmEv('손금', a.palm)}${pmEv('실천', a.tip)}</div>`).join(''));
+  h += sec('people', '함께하면 좋은 사람 · 조심할 관계',
+    `<div class="pm-card"><h3>잘 맞는 유형</h3>${rep.people.good.map(g => `<div class="pm-chk"><i>·</i><span><b>${pmEsc(g.title)}</b> · ${pmEsc(g.text)}</span></div>`).join('')}</div>` +
+    `<div class="pm-card"><h3>힘이 빠질 수 있는 관계</h3><p class="pm-body">${pmEsc(rep.people.drain)}</p></div>`);
+  const band = Array.isArray(rep.band) ? rep.band.filter(b => b.e - b.s < 30) : [];
+  const bandHtml = band.length ? `<div class="pm-band">${band.map(b => `<div class="${b.cur ? 'cur' : ''}" style="flex:${Math.max(1, b.e - b.s + 1)}">${pmEsc(b.gz)}</div>`).join('')}</div><div class="pm-band-axis">${band.map(b => `<span>${b.s}</span>`).join('')}</div>` : '';
+  h += sec('time', '대운과 시기',
+    `<div class="pm-card">${bandHtml}<p class="pm-body" style="margin-top:12px">${pmEsc(rep.daeun.current_summary)}</p></div>` +
+    `<div class="pm-card"><h3>10년 단위로 읽기</h3><table class="pm-tbl"><tr><th>나이</th><th>대운</th><th>흐름</th></tr>${rep.daeun.rows.map((r, i) => `<tr${i === 0 ? ' style="background:rgba(212,175,99,.08)"' : ''}><td class="k">${pmEsc(r.range)}${i === 0 ? '<br><span style="font-size:10px;color:var(--gold)">지금</span>' : ''}</td><td class="k">${pmEsc(r.gz)}</td><td>${pmEsc(r.text)}</td></tr>`).join('')}</table>${rep.daeun.note ? `<div class="pm-note">${pmEsc(rep.daeun.note)}</div>` : ''}</div>`);
+  h += sec('years', '앞으로 5년',
+    `<div class="pm-card"><table class="pm-tbl"><tr><th>해</th><th>간지</th><th>키워드</th><th>내용</th></tr>${rep.years.map(y => `<tr><td class="k">${pmEsc(y.year)}</td><td class="k">${pmEsc(y.gz)}</td><td class="k">${pmEsc(y.keyword)}</td><td>${pmEsc(y.text)}</td></tr>`).join('')}</table></div>`);
+  const n = rep.next_year;
+  h += sec('next', `내년 ${pmEsc(n.year)}년 한 해 자세히`,
+    `<div class="pm-card"><h3>${pmEsc(n.year)}년의 한 줄</h3><p class="pm-body" style="font-weight:700">${pmEsc(n.headline)}</p>${pmEv('기회', n.chance)}${pmEv('조심', n.caution)}${pmEv('손금', n.palm)}${pmEv('한 가지', n.one)}</div>`);
+  h += sec('act', '이번 달부터 해볼 일',
+    `<div class="pm-card">${rep.actions.map((a, i) => `<div class="pm-chk"><i>${i + 1}</i><span>${pmEsc(a)}</span></div>`).join('')}</div>` +
+    `<div class="pm-card"><h3>비어 있는 기운 채우기${rep.fill_elements.element && rep.fill_elements.element !== '균형' ? ' · ' + pmEsc(rep.fill_elements.element) : ''}</h3>${rep.fill_elements.tips.map(t => `<div class="pm-chk"><i>·</i><span>${pmEsc(t)}</span></div>`).join('')}<p class="pm-soft" style="font-size:11.5px;margin-top:8px">전통의 상징에 따른 생활 제안이며 효과를 보장하는 것은 아니에요.</p></div>` +
+    `<div class="pm-note">손금과 사주는 전통 해석이며 과학적 예측이 아닙니다. 중요한 결정은 본인의 판단과 전문가 상담을 바탕으로 하세요.</div>` +
+    `<div class="tal-actions pm-noprint" style="margin-top:14px"><button type="button" class="submit-btn" id="pmPrintBtn">PDF로 저장</button><button type="button" class="tal-ghost" id="pmDoneBtn">닫기</button></div>` +
+    `<p class="tal-note pm-noprint">${meta && meta.expiresAt ? (() => { const e = new Date(meta.expiresAt); return isNaN(e) ? '' : '이 리포트는 ' + (e.getMonth() + 1) + '월 ' + e.getDate() + '일까지 다시 볼 수 있어요.'; })() : ''}</p>`);
+  $('#pmReport').innerHTML = h;
+  $('#pmPrintBtn').addEventListener('click', () => window.print());
+  $('#pmDoneBtn').addEventListener('click', closePalmSheet);
+}
+function pmTabClick(key){
+  const el = document.getElementById('pmS_' + key);
+  if(el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function pmTabSync(){
+  const tabs = $('#pmTabs'); if(!tabs || $('#pmReport').hidden) return;
+  let cur = null;
+  tabs.querySelectorAll('button').forEach(b => { const el = document.getElementById('pmS_' + b.dataset.pms); if(el && el.getBoundingClientRect().top < 120) cur = b; });
+  if(cur && !cur.classList.contains('on')){ tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === cur)); cur.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+}
+
+// ---------- 이벤트 ----------
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if(!t || !t.closest) return;
+  if(t.closest('#palmOpenBtn')){ openPalmSheet(); return; }
+  const view = t.closest('[data-palm-view]');
+  if(view){ palmViewAgain(view.dataset.palmView); return; }
+  const hand = t.closest('#pmHand button');
+  if(hand){ palmState.hand = hand.dataset.h; document.querySelectorAll('#pmHand button').forEach(b => b.classList.toggle('on', b === hand)); return; }
+  const x = t.closest('.pm-x');
+  if(x){ e.stopPropagation(); palmState.imgs[+x.dataset.x] = null; pmRenderSlots(); return; }
+  const slot = t.closest('#pmSlots .pm-slot');
+  if(slot){ palmState.slot = +slot.dataset.slot; $('#pmFile').value = ''; $('#pmFile').click(); return; }
+  const tab = t.closest('#pmTabs button');
+  if(tab){ pmTabClick(tab.dataset.pms); return; }
+});
+$('#pmFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if(f) pmOnFile(f); });
+$('#pmReadBtn').addEventListener('click', palmRead);
+$('#pmRetakeBtn').addEventListener('click', () => { palmState.imgs = [null, null, null]; pmShow('Intro'); pmRenderSlots(); pmErr(''); });
+$('#pmGenRetry').addEventListener('click', () => { if(palmLastPending) palmClaim(palmLastPending); });
+$('#pmClose').addEventListener('click', closePalmSheet);
+$('#palmSheet').addEventListener('scroll', pmTabSync, { passive: true });
+document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && !$('#palmSheet').hidden) closePalmSheet(); });
+palmRefreshEntry();
+palmRenderMine();
+palmResumeIfAny();
+
 
 })();
 </script>
