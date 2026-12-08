@@ -1889,11 +1889,11 @@ async function reserveAskPreview(req, visitorId) {
   const ipHash = hashRequestIp(req);
   const since = encodeURIComponent(new Date(Date.now() - 24 * 3600 * 1000).toISOString());
   try {
-    const dayTotal = await countAskUsage(`created_at=gte.${since}&visitor_id=not.like.${TOPIC_USAGE_PREFIX}*&visitor_id=not.like.pr:*`);
+    const dayTotal = await countAskUsage(`created_at=gte.${since}&visitor_id=not.like.${TOPIC_USAGE_PREFIX}*&visitor_id=not.like.pr:*&visitor_id=not.like.pc:*`);
     if (dayTotal === null) return fail(503, 'store_error', '맛보기를 잠시 쓸 수 없어요. 잠시 후 다시 시도해주세요.');
     if (dayTotal >= ASK_PREVIEW_DAILY_CAP) return fail(429, 'daily_cap', '오늘 무료 맛보기가 마감됐어요. 전체 답변은 바로 확인하실 수 있어요.');
     if (ipHash) {
-      const ipCount = await countAskUsage(`ip_hash=eq.${ipHash}&created_at=gte.${since}&visitor_id=not.like.${TOPIC_USAGE_PREFIX}*&visitor_id=not.like.pr:*`);
+      const ipCount = await countAskUsage(`ip_hash=eq.${ipHash}&created_at=gte.${since}&visitor_id=not.like.${TOPIC_USAGE_PREFIX}*&visitor_id=not.like.pr:*&visitor_id=not.like.pc:*`);
       if (ipCount === null) return fail(503, 'store_error', '맛보기를 잠시 쓸 수 없어요. 잠시 후 다시 시도해주세요.');
       if (ipCount >= ASK_PREVIEW_IP_DAILY_LIMIT) return fail(429, 'ip_limit', '무료 맛보기를 오늘 여러 번 사용하셨어요. 전체 답변은 바로 확인하실 수 있어요.');
     }
@@ -2398,12 +2398,21 @@ const PALM_USAGE_PREFIX = 'pr:';
 const PALM_READ_VISITOR_DAILY = Math.max(1, parseInt(process.env.PALM_READ_VISITOR_DAILY || '10', 10) || 10);
 const PALM_READ_IP_DAILY = Math.max(1, parseInt(process.env.PALM_READ_IP_DAILY || '25', 10) || 25);
 const PALM_READ_DAILY_CAP = Math.max(1, parseInt(process.env.PALM_READ_DAILY_CAP || '400', 10) || 400);
+const PALM_CHECK_PREFIX = 'pc:';
+const PALM_CHECK_VISITOR_DAILY = Math.max(1, parseInt(process.env.PALM_CHECK_VISITOR_DAILY || '40', 10) || 40);
+const PALM_CHECK_IP_DAILY = Math.max(1, parseInt(process.env.PALM_CHECK_IP_DAILY || '100', 10) || 100);
+const PALM_CHECK_DAILY_CAP = Math.max(1, parseInt(process.env.PALM_CHECK_DAILY_CAP || '1500', 10) || 1500);
 const PALM_VISITOR_RE = /^[A-Za-z0-9._-]{1,80}$/;
 const MODEL_PALM_VISION = process.env.OPENAI_MODEL_PALM_VISION || process.env.OPENAI_MODEL_PALM || DEFAULT_MODEL;
 const MODEL_PALM_TEXT = process.env.OPENAI_MODEL_PALM || DEFAULT_MODEL;
 const PALM_PART_MAX_TOKENS = 7000;
 
-async function reservePalmRead(req, visitorId) {
+async function reservePalmRead(req, visitorId, kind) {
+  const isCheck = kind === 'check';
+  const PFX = isCheck ? PALM_CHECK_PREFIX : PALM_USAGE_PREFIX;
+  const VISITOR_MAX = isCheck ? PALM_CHECK_VISITOR_DAILY : PALM_READ_VISITOR_DAILY;
+  const IP_MAX = isCheck ? PALM_CHECK_IP_DAILY : PALM_READ_IP_DAILY;
+  const DAY_MAX = isCheck ? PALM_CHECK_DAILY_CAP : PALM_READ_DAILY_CAP;
   const fail = (status, code, message) => ({ ok: false, status, code, message });
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return fail(503, 'store_unavailable', '잠시 후 다시 시도해주세요.');
   const vid = typeof visitorId === 'string' ? visitorId.trim() : '';
@@ -2411,18 +2420,18 @@ async function reservePalmRead(req, visitorId) {
   const ipHash = hashRequestIp(req);
   const since = encodeURIComponent(new Date(Date.now() - 24 * 3600 * 1000).toISOString());
   try {
-    const dayTotal = await countAskUsage(`created_at=gte.${since}&visitor_id=like.${PALM_USAGE_PREFIX}*`);
+    const dayTotal = await countAskUsage(`created_at=gte.${since}&visitor_id=like.${PFX}*`);
     if (dayTotal === null) return fail(503, 'store_error', '잠시 후 다시 시도해주세요.');
-    if (dayTotal >= PALM_READ_DAILY_CAP) return fail(429, 'daily_cap', '오늘 손금 판독이 마감됐어요. 내일 다시 이용해 주세요.');
-    const mine = await countAskUsage(`created_at=gte.${since}&visitor_id=like.${PALM_USAGE_PREFIX}${vid}:*`);
+    if (dayTotal >= DAY_MAX) return fail(429, 'daily_cap', '오늘 손금 판독이 마감됐어요. 내일 다시 이용해 주세요.');
+    const mine = await countAskUsage(`created_at=gte.${since}&visitor_id=like.${PFX}${vid}:*`);
     if (mine === null) return fail(503, 'store_error', '잠시 후 다시 시도해주세요.');
-    if (mine >= PALM_READ_VISITOR_DAILY) return fail(429, 'visitor_limit', '오늘 사진을 여러 번 올리셨어요. 내일 다시 시도해 주세요.');
+    if (mine >= VISITOR_MAX) return fail(429, 'visitor_limit', '오늘 사진을 여러 번 올리셨어요. 내일 다시 시도해 주세요.');
     if (ipHash) {
-      const ipCount = await countAskUsage(`ip_hash=eq.${ipHash}&created_at=gte.${since}&visitor_id=like.${PALM_USAGE_PREFIX}*`);
+      const ipCount = await countAskUsage(`ip_hash=eq.${ipHash}&created_at=gte.${since}&visitor_id=like.${PFX}*`);
       if (ipCount === null) return fail(503, 'store_error', '잠시 후 다시 시도해주세요.');
-      if (ipCount >= PALM_READ_IP_DAILY) return fail(429, 'ip_limit', '오늘 여러 번 사용하셨어요. 내일 다시 시도해 주세요.');
+      if (ipCount >= IP_MAX) return fail(429, 'ip_limit', '오늘 여러 번 사용하셨어요. 내일 다시 시도해 주세요.');
     }
-    const key = `${PALM_USAGE_PREFIX}${vid}:${Date.now().toString(36)}${crypto.randomBytes(3).toString('hex')}`;
+    const key = `${PFX}${vid}:${Date.now().toString(36)}${crypto.randomBytes(3).toString('hex')}`;
     const ins = await fetch(`${SUPABASE_URL}/rest/v1/qa_free_usage`, {
       method: 'POST',
       headers: askStoreHeaders({ 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
@@ -2479,6 +2488,32 @@ async function palmCallJson(apiKey, messages, maxTokens, model, evaluate, deadli
     console.warn('[palm] 응답 형식 검사 실패(시도 ' + attempt + ') 사유=' + (evaluate.lastReason || '?') + ' 앞부분=' + String(r.text).slice(0, 200).replace(/\s+/g, ' '));
   }
   return null;
+}
+async function handlePalmCheck({ req, res, payload, apiKey, isAdmin }) {
+  const lib = palmLib();
+  const hand = payload.hand === 'left' ? 'left' : 'right';
+  const slot = payload.slot === 1 ? 1 : (payload.slot === 2 ? 2 : 0);
+  const vi = lib.validateImages(Array.isArray(payload.images) ? payload.images.slice(0, 1) : null);
+  if (!vi.ok) { res.status(400).json({ error: '사진을 확인하지 못했어요. 다른 사진으로 다시 시도해 주세요.', code: vi.code }); return; }
+  let gate = { ok: true, id: null };
+  if (!isAdmin) {
+    gate = await reservePalmRead(req, payload.visitorId, 'check');
+    if (!gate.ok) { res.status(gate.status).json({ error: gate.message, code: gate.code }); return; }
+  }
+  const fail502 = async (code) => { await releaseAskPreview(gate.id); res.status(502).json({ error: '사진을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.', code }); };
+  try {
+    const v = await callOpenAI(apiKey, lib.buildCheckMessages(payload.images[0], hand), 300, MODEL_PALM_VISION);
+    if (!v || !v.ok || !v.text) { await fail502('check_failed'); return; }
+    const ev = lib.evaluateCheck(v.text, slot);
+    console.log('[palm:check]', JSON.stringify({ slot, status: ev.status, code: ev.code || null, seen: ev.linesSeen == null ? null : ev.linesSeen }));
+    if (ev.status === 'error') { await fail502('check_parse'); return; }
+    if (ev.status === 'retake') { res.status(200).json({ status: 'retake', code: ev.code, title: ev.title, text: ev.text }); return; }
+    res.status(200).json({ status: 'ok', linesSeen: ev.linesSeen });
+  } catch (e) {
+    console.error('handlePalmCheck error:', e);
+    await releaseAskPreview(gate.id);
+    res.status(500).json({ error: '서버 내부 오류가 발생했습니다.', code: 'server_error' });
+  }
 }
 async function handlePalmRead({ req, res, payload, apiKey, isAdmin }) {
   const lib = palmLib();
@@ -2593,6 +2628,7 @@ async function handlePalmReport({ res, payload, apiKey, user, isAdmin }) {
 async function handlePalmRequest({ req, res, payload, apiKey }) {
   const user = payload.access_token ? await verifySupabaseUser(payload.access_token) : null;
   const isAdmin = user ? await checkIsAdmin(user.id) : false;
+  if (payload.category === 'palm_check') { await handlePalmCheck({ req, res, payload, apiKey, isAdmin }); return; }
   if (payload.category === 'palm_read') { await handlePalmRead({ req, res, payload, apiKey, isAdmin }); return; }
   await handlePalmReport({ res, payload, apiKey, user, isAdmin });
 }
@@ -3030,7 +3066,7 @@ module.exports = async (req, res) => {
   }
 
   // 손금×사주 합본 리포트(2026-12): palm_read(무료 사진 판독·재촬영 안내) / palm_report(유료 12,900원, 관리자 0원).
-  if (payload && (payload.category === 'palm_read' || payload.category === 'palm_report')) {
+  if (payload && (payload.category === 'palm_check' || payload.category === 'palm_read' || payload.category === 'palm_report')) {
     await handlePalmRequest({ req, res, payload, apiKey });
     return;
   }
