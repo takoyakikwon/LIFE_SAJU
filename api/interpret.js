@@ -2476,7 +2476,7 @@ async function palmCallJson(apiKey, messages, maxTokens, model, evaluate, deadli
     if (!r || !r.ok || !r.text) continue;
     const out = evaluate(r.text);
     if (out) return out;
-    console.warn('[palm] 응답 형식 검사 실패(시도 ' + attempt + ')');
+    console.warn('[palm] 응답 형식 검사 실패(시도 ' + attempt + ') 사유=' + (evaluate.lastReason || '?') + ' 앞부분=' + String(r.text).slice(0, 200).replace(/\s+/g, ' '));
   }
   return null;
 }
@@ -2570,7 +2570,7 @@ async function handlePalmReport({ res, payload, apiKey, user, isAdmin }) {
     const [a, b, c] = await Promise.all([
       palmCallJson(apiKey, lib.buildPartA(ctx), PALM_PART_MAX_TOKENS, MODEL_PALM_TEXT, lib.evaluatePartA, deadline),
       palmCallJson(apiKey, lib.buildPartB(ctx), PALM_PART_MAX_TOKENS, MODEL_PALM_TEXT, lib.evaluatePartB, deadline),
-      palmCallJson(apiKey, lib.buildPartC(ctx), PALM_PART_MAX_TOKENS, MODEL_PALM_TEXT, (t) => lib.evaluatePartC(t, ctx), deadline),
+      palmCallJson(apiKey, lib.buildPartC(ctx), PALM_PART_MAX_TOKENS, MODEL_PALM_TEXT, Object.assign((t) => lib.evaluatePartC(t, ctx), { get lastReason() { return lib.evaluatePartC.lastReason; } }), deadline),
     ]);
     if (!a || !b || !c) {
       console.error('[palm:report] 부분 실패', JSON.stringify({ a: !!a, b: !!b, c: !!c }));

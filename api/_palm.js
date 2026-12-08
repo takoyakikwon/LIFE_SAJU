@@ -197,7 +197,7 @@ function buildFreePrompt(ctx) {
     `생명선이나 두뇌선이 "안 보임"이면 해당 항목은 "이 선은 사진에서 뚜렷하게 보이지 않아 말씀드리기 어려워요."로 씁니다.`;
   return [{ role: 'system', content: COMMON_RULES }, { role: 'user', content: user }];
 }
-const clipStr = (s, max) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+const clipStr = (s, max) => { if (typeof s === 'number' && isFinite(s)) s = String(s); return typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, max) : ''; };
 function evaluateFree(text) {
   const j = extractJson(text);
   if (!j) return null;
@@ -266,7 +266,11 @@ const buildPartA = (ctx) => partMessages(ctx, PART_A_SPEC);
 const buildPartB = (ctx) => partMessages(ctx, PART_B_SPEC);
 const buildPartC = (ctx) => partMessages(ctx, PART_C_SPEC);
 
-function strArr(a, n, max) { if (!Array.isArray(a) || a.length < n) return null; const o = a.slice(0, n).map((x) => clipStr(x, max)); return o.every((x) => x.length >= 4) ? o : null; }
+function strArr(a, n, max, minCount) {
+  if (!Array.isArray(a)) return null;
+  const o = a.map((x) => clipStr(x && typeof x === 'object' ? (x.text || x.tip || x.action || x.title || '') : x, max)).filter((x) => x.length >= 4).slice(0, n);
+  return o.length >= (minCount || n) ? o : null;
+}
 function evaluatePartA(text) {
   const j = extractJson(text); if (!j) return null;
   try {
@@ -310,23 +314,32 @@ function evaluatePartB(text) {
   return { areas, people: { good, drain } };
 }
 function evaluatePartC(text, ctx) {
-  const j = extractJson(text); if (!j) return null;
+  const bad = (why) => { evaluatePartC.lastReason = why; return null; };
+  evaluatePartC.lastReason = '';
+  const j = extractJson(text); if (!j) return bad('json');
   const d = j.daeun || {};
-  const rows = (Array.isArray(d.rows) ? d.rows : []).slice(0, 3).map((r) => ({ range: clipStr(r && r.range, 20), gz: clipStr(r && r.gz, 6), text: clipStr(r && r.text, 600) }));
-  if (rows.length < 1 || rows.some((r) => r.range.length < 2 || r.text.length < 20)) return null;
+  const rows = (Array.isArray(d.rows) ? d.rows : []).slice(0, 3).map((r) => ({ range: clipStr(r && r.range, 20), gz: clipStr(r && r.gz, 6), text: clipStr(r && r.text, 600) })).filter((r) => r.text.length >= 15);
+  if (rows.length < 1) return bad('daeun_rows');
+  rows.forEach((r, i) => { if (r.range.length < 2) { const bd = ctx && Array.isArray(ctx.band) && ctx.band.length ? (ctx.band.find((x) => x.cur) || ctx.band[0]) : null; r.range = bd ? (bd.s + '~' + bd.e + '세') : ('구간 ' + (i + 1)); } });
   const daeun = { current_summary: clipStr(d.current_summary, 700), rows, note: clipStr(d.note, 200) };
-  if (daeun.current_summary.length < 30) return null;
-  const years = (Array.isArray(j.years) ? j.years : []).slice(0, 5).map((y) => ({ year: clipStr(y && y.year, 6), gz: clipStr(y && y.gz, 6), keyword: clipStr(y && y.keyword, 8), text: clipStr(y && y.text, 300) }));
-  if (years.length < 5 || years.some((y) => !/^20\d\d$/.test(y.year) || y.keyword.length < 1 || y.text.length < 10)) return null;
-  if (ctx && Array.isArray(ctx.seunYears) && ctx.seunYears.length === 5 && years.some((y, i) => y.year !== String(ctx.seunYears[i]))) {
-    years.forEach((y, i) => { y.year = String(ctx.seunYears[i]); }); // 연도는 서버 목록 기준으로 고정한다
-  }
+  if (daeun.current_summary.length < 20) return bad('daeun_summary');
+  const ys = (Array.isArray(j.years) ? j.years : []).slice(0, 5);
+  if (ys.length < 5) return bad('years_count');
+  const years = ys.map((y, i) => ({
+    year: ctx && Array.isArray(ctx.seunYears) && ctx.seunYears.length === 5 ? String(ctx.seunYears[i]) : (clipStr(y && y.year, 8).match(/20\d\d/) || [''])[0],
+    gz: clipStr(y && y.gz, 6), keyword: clipStr(y && y.keyword, 8), text: clipStr(y && y.text, 300),
+  }));
+  if (years.some((y) => !/^20\d\d$/.test(y.year))) return bad('years_year');
+  if (years.some((y) => y.text.length < 8)) return bad('years_text');
+  years.forEach((y) => { if (!y.keyword) y.keyword = '흐름'; });
   const n = j.next_year || {};
   const next_year = { year: years[0].year, headline: clipStr(n.headline, 200), chance: clipStr(n.chance, 500), caution: clipStr(n.caution, 500), palm: clipStr(n.palm, 400), one: clipStr(n.one, 300) };
-  if ([next_year.headline, next_year.chance, next_year.caution, next_year.palm, next_year.one].some((s) => s.length < 8)) return null;
-  const actions = strArr(j.actions, 4, 200); if (!actions) return null;
+  if ([next_year.headline, next_year.chance, next_year.caution].some((x) => x.length < 8)) return bad('next_year');
+  const actions = strArr(j.actions, 4, 200, 3); if (!actions) return bad('actions');
+  if (next_year.palm.length < 4) next_year.palm = '손금에서는 지금의 흐름을 천천히 이어 가라는 쪽으로 볼 수 있어요.';
+  if (next_year.one.length < 4) next_year.one = actions[0];
   const f = j.fill_elements || {};
-  const tips = strArr(f.tips, 3, 200); if (!tips) return null;
+  const tips = strArr(f.tips, 3, 200, 2); if (!tips) return bad('fill_tips');
   return { daeun, years, next_year, actions, fill_elements: { element: clipStr(f.element, 12) || '균형', tips } };
 }
 
