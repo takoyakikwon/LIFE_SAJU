@@ -12308,7 +12308,7 @@ function pmRenderReport(rep, meta){
     rep.lines.map(l => { const r = rs[l.id] || { name: l.id, confidence: 'low', confidenceLabel: '', shapeText: '' };
       return `<div class="pm-card"><div class="pm-row"><span class="pm-n" style="flex:0 0 26px;height:26px;border-radius:50%;background:#101b30;border:1.5px solid var(--gold);color:var(--gold);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center">${num[l.id]}</span><h3>${pmEsc(r.name)}</h3>${pmConf(r.confidence, r.confidenceLabel)}</div>` +
         pmEv('모양', r.shapeText) + pmEv('전통 해석', l.meaning) + pmEv('사주 연결', l.link) + pmEv('활용 팁', l.tip) + `</div>`; }).join('') +
-    `<div class="pm-note">확실도가 "흐려서 확정 어려움"인 선은 단정 문장을 쓰지 않았어요. 다시 찍어서 올리면 더 정확하게 읽을 수 있어요.</div>`);
+    `<div class="pm-note">흐리게 보인 선은 단정 문장을 쓰지 않았어요. 다시 찍어서 올리면 더 정확하게 읽을 수 있어요.</div>`);
   const tagLabel = { same: '같은 말', add: '보태는 말', diff: '다른 말' };
   h += sec('agree', '사주와 손금, 같은 말과 다른 말',
     `<div class="pm-card"><table class="pm-tbl"><tr><th>주제</th><th>사주</th><th>손금</th><th></th></tr>${rep.agree.rows.map(r => `<tr><td class="k">${pmEsc(r.topic)}</td><td>${pmEsc(r.saju)}</td><td>${pmEsc(r.palm)}</td><td><span class="pm-tag ${r.tag}">${tagLabel[r.tag]}</span></td></tr>`).join('')}</table>` +
