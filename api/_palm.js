@@ -110,7 +110,7 @@ function lineShapeText(id, ln) {
   (ln.features || []).forEach((f) => parts.push(FEATURES[f]));
   return parts.filter(Boolean).join(', ');
 }
-function confidenceLabel(c) { return c === 'high' ? '판독 확실도 높음' : (c === 'mid' ? '확실도 보통' : '흐려서 확정 어려움'); }
+function confidenceLabel(c) { return c === 'high' ? '판독 확실도 높음' : (c === 'mid' ? '확실도 보통' : '흐려서 확인 어려움'); }
 function readingToText(reading) {
   const lines = LINE_IDS.map((id) => {
     const ln = reading.lines[id];
@@ -217,7 +217,7 @@ const COMMON_RULES = `당신은 사주명리와 전통 손금을 함께 풀어 �
 문체 규칙:
 - 존댓말, 따뜻하고 담백하게. 문장은 "~로 봅니다", "~할 수 있습니다", "~한 편입니다"처럼 가능성의 말투로 씁니다. 단정("반드시", "틀림없이", "~될 것입니다")은 쓰지 않습니다.
 - 사주 근거는 [사주 자료]에 적힌 글자·십성·오행·대운·세운만 씁니다. 자료에 없는 간지·십성·연도는 만들지 않습니다.
-- 손금 근거는 [손금 판독]에 적힌 항목만 씁니다. 판독에 없는 특징(예: 특정 선의 시작점, 별·삼각 무늬)을 지어내지 않습니다. "흐려서 확정 어려움"으로 표시된 선은 단정 문장을 쓰지 말고 "참고만 해 주세요" 정도로 짧게 언급합니다.
+- 손금 근거는 [손금 판독]에 적힌 항목만 씁니다. 판독에 없는 특징(예: 특정 선의 시작점, 별·삼각 무늬)을 지어내지 않습니다. "흐려서 확인 어려움"으로 표시된 선은 단정 문장을 쓰지 말고, "~로 보여요"처럼 부드럽게 한 문장만 씁니다. "확정하기 어려우니", "참고만 해 주세요", "말씀드리기 어려워요" 같은 면피·사과성 문구는 절대 쓰지 않습니다.
 - 금지: 수명·사망·질병 진단·사고 예측, 결혼·이혼·임신의 단정, 투자 종목·매수 조언, "결과를 보장합니다" 류의 표현, 손 색 해석, 특정 사람이나 종교 비하. 건강 이야기는 생활 습관 조언까지만 씁니다.
 - 한자는 괄호 안에 최소한으로만 씁니다. 영어·외국 문자는 쓰지 않습니다. "AI", "모델", "프롬프트" 같은 말은 쓰지 않습니다.
 - 출력은 요청한 JSON 하나만. JSON 밖의 설명·마크다운은 쓰지 않습니다. 문자열 안에 줄바꿈을 넣지 마세요.`;
@@ -228,7 +228,7 @@ function buildFreePrompt(ctx) {
     `요청: 결제 전에 보여 주는 무료 풀이입니다. 아래 JSON 으로 작성하세요.\n` +
     `{"headline":"한 줄 결론, 40자 안팎, 마침표 없이","summary":"3~4문장. 사주 근거 한 가지와 손금 근거 한 가지를 함께 언급하고, 두 가지가 같은 방향인지 말합니다","direction":"same 또는 mixed","life":"생명선 해석 2문장","head":"두뇌선 해석 2문장"}\n` +
     `무료 풀이 제한: 구체적인 시기(몇 살·몇 년)와 "해볼 일"은 쓰지 않습니다. 이 뒤에 이어질 유료 내용을 암시하는 문장도 쓰지 않습니다.\n` +
-    `생명선이나 두뇌선이 "안 보임"이면 해당 항목은 "이 선은 사진에서 뚜렷하게 보이지 않아 말씀드리기 어려워요."로 씁니다.`;
+    `생명선이나 두뇌선이 "안 보임"이면 해당 항목은 "이 선은 사진에서 뚜렷하게 보이지 않아 이번에는 풀이를 줄였어요."로 씁니다.`;
   return [{ role: 'system', content: COMMON_RULES }, { role: 'user', content: user }];
 }
 const clipStr = (s, max) => { if (typeof s === 'number' && isFinite(s)) s = String(s); return typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, max) : ''; };
@@ -377,9 +377,24 @@ function evaluatePartC(text, ctx) {
   return { daeun, years, next_year, actions, fill_elements: { element: clipStr(f.element, 12) || '균형', tips } };
 }
 
+// AI 가 면피성 문구("확정하기 어려우니 참고만 해 주세요" 등)를 쓰면 그 문장만 뺀다(다른 문장이 남을 때만).
+const HEDGE_RE = /(확정하기|확정이 어|확정 어려|참고만 해|참고만해|말씀드리기 어려)/;
+function scrubHedge(v) {
+  if (typeof v === 'string') {
+    if (!HEDGE_RE.test(v)) return v;
+    const parts = v.match(/[^.!?。]+[.!?。]*\s*/g) || [v];
+    const kept = parts.filter((x) => !HEDGE_RE.test(x));
+    return kept.length ? kept.join('').trim() : v;
+  }
+  if (Array.isArray(v)) return v.map(scrubHedge);
+  if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach((k) => { o[k] = scrubHedge(v[k]); }); return o; }
+  return v;
+}
+function withScrub(fn) { const w = function () { const r = fn.apply(this, arguments); return r && typeof r === 'object' && !r.status ? scrubHedge(r) : r; }; Object.defineProperty(w, 'lastReason', { get: () => fn.lastReason }); return w; }
+
 module.exports = {
   PALM_PRICE_KRW, PALM_VIEW_DAYS, LINE_IDS, LINE_NAME, SHAPES, RETAKE_MESSAGES,
   validateImages, extractJson, sanitizeReading, readingToText, readingSummary, lineShapeText, confidenceLabel,
-  buildVisionMessages, evaluateVision, buildCheckMessages, evaluateCheck, buildFreePrompt, evaluateFree,
-  buildPartA, buildPartB, buildPartC, evaluatePartA, evaluatePartB, evaluatePartC,
+  buildVisionMessages, evaluateVision, buildCheckMessages, evaluateCheck, buildFreePrompt, evaluateFree: withScrub(evaluateFree),
+  buildPartA, buildPartB, buildPartC, evaluatePartA: withScrub(evaluatePartA), evaluatePartB: withScrub(evaluatePartB), evaluatePartC: withScrub(evaluatePartC), scrubHedge,
 };
